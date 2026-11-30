@@ -1,0 +1,156 @@
+{
+  "n": 10,
+  "chi_max": 16,
+  "total_time": 1.0,
+  "dt": 0.05,
+  "bounds": [
+    0.2,
+    3.0
+  ],
+  "budget": 15,
+  "band": 0.02,
+  "grid_best_energy": -10.783691144845692,
+  "band_energy": -10.763691144845692,
+  "rows": [
+    {
+      "seed": 0,
+      "init_js": [
+        1.983492724500072,
+        0.9554027985388369,
+        0.31472586702134514,
+        0.2462773794798815,
+        2.4771566697607628
+      ],
+      "gp_evaluations_to_band": 1,
+      "random_evaluations_to_band": 15,
+      "gp_best_energy": -10.785824993390817,
+      "random_best_energy": -10.784679738764538
+    },
+    {
+      "seed": 1,
+      "init_js": [
+        1.6331005491607187,
+        2.861298349712619,
+        0.6036469156149744,
+        2.856218451984283,
+        1.0731280656293591
+      ],
+      "gp_evaluations_to_band": 6,
+      "random_evaluations_to_band": 1,
+      "gp_best_energy": -10.785799178432251,
+      "random_best_energy": -10.778747219402305
+    },
+    {
+      "seed": 2,
+      "init_js": [
+        0.9325139758980858,
+        1.0357752015595452,
+        2.4798320736639847,
+        0.4573646379782713,
+        1.880281472703831
+      ],
+      "gp_evaluations_to_band": 7,
+      "random_evaluations_to_band": null,
+      "gp_best_energy": -10.785799178432251,
+      "random_best_energy": -10.719349028409473
+    },
+    {
+      "seed": 3,
+      "init_js": [
+        0.43981766800214817,
+        0.863069418469079,
+        2.4435685025779113,
+        1.8300537009802296,
+        0.46356019827311773
+      ],
+      "gp_evaluations_to_band": 8,
+      "random_evaluations_to_band": 4,
+      "gp_best_energy": -10.785824993390817,
+      "random_best_energy": -10.785782560431707
+    },
+    {
+      "seed": 4,
+      "init_js": [
+        2.8405570956026294,
+        1.6317171478802124,
+        2.933482375981572,
+        0.42634086690768613,
+        1.9005963295860828
+      ],
+      "gp_evaluations_to_band": 6,
+      "random_evaluations_to_band": 5,
+      "gp_best_energy": -10.785799178432251,
+      "random_best_energy": -10.783376714156638
+    },
+    {
+      "seed": 5,
+      "init_js": [
+        2.4540081864870644,
+        2.4622342112621824,
+        1.6429115709179976,
+        1.0002438642467963,
+        0.351005966668638
+      ],
+      "gp_evaluations_to_band": 6,
+      "random_evaluations_to_band": 4,
+      "gp_best_energy": -10.784597409409795,
+      "random_best_energy": -10.785077765871625
+    },
+    {
+      "seed": 6,
+      "init_js": [
+        1.7068601841214408,
+        1.1611584354773477,
+        1.233388271427059,
+        1.2485909436460705,
+        2.9648459725221064
+      ],
+      "gp_evaluations_to_band": 7,
+      "random_evaluations_to_band": 9,
+      "gp_best_energy": -10.785799178432251,
+      "random_best_energy": -10.783509576799574
+    },
+    {
+      "seed": 7,
+      "init_js": [
+        1.9502673064930673,
+        2.7121986427148115,
+        2.371919932686542,
+        0.8305801319736572,
+        1.0404655977514312
+      ],
+      "gp_evaluations_to_band": 1,
+      "random_evaluations_to_band": 3,
+      "gp_best_energy": -10.785824993390817,
+      "random_best_energy": -10.78371067463191
+    },
+    {
+      "seed": 8,
+      "init_js": [
+        1.11552237449557,
+        2.9643751613461915,
+        1.0923903477594468,
+        2.4079370202960813,
+        2.635710232749405
+      ],
+      "gp_evaluations_to_band": 6,
+      "random_evaluations_to_band": null,
+      "gp_best_energy": -10.785799178432251,
+      "random_best_energy": -10.59620259390516
+    },
+    {
+      "seed": 9,
+      "init_js": [
+        2.636697771116237,
+        1.003088185445155,
+        1.888814820144373,
+        2.3770954321765005,
+        2.2050089628899827
+      ],
+      "gp_evaluations_to_band": 6,
+      "random_evaluations_to_band": 6,
+      "gp_best_energy": -10.785824993390817,
+      "random_best_energy": -10.76412378036242
+    }
+  ]
+}

@@ -1,0 +1,804 @@
+{
+  "config": {
+    "band": 0.005,
+    "bounds": [
+      0.2,
+      3.0
+    ],
+    "budget": 25,
+    "chi_max": 32,
+    "dt": 0.05,
+    "grid_size": 29,
+    "h_field": 1.0,
+    "j0": 1.0,
+    "n": 20,
+    "n_init": 5,
+    "seed": 6,
+    "target_j_multiplier": 1.0,
+    "total_time": 1.0,
+    "xi": 0.01
+  },
+  "shared_init_js": [
+    1.7068601841214408,
+    1.1611584354773477,
+    1.233388271427059,
+    1.2485909436460705,
+    2.9648459725221064
+  ],
+  "grid": [
+    {
+      "j_multiplier": 0.2,
+      "final_energy": -6.709197034921674,
+      "entanglement_entropy": 0.7657550878946775,
+      "norm": 0.9999999999997953
+    },
+    {
+      "j_multiplier": 0.3,
+      "final_energy": -8.539882616862908,
+      "entanglement_entropy": 0.8273401156853991,
+      "norm": 0.9999999999996133
+    },
+    {
+      "j_multiplier": 0.4,
+      "final_energy": -10.374395775686166,
+      "entanglement_entropy": 0.892691753430847,
+      "norm": 0.999999999998276
+    },
+    {
+      "j_multiplier": 0.5,
+      "final_energy": -12.158742489924757,
+      "entanglement_entropy": 0.9553767889298468,
+      "norm": 0.9999999999880131
+    },
+    {
+      "j_multiplier": 0.6,
+      "final_energy": -13.845506366810184,
+      "entanglement_entropy": 1.0105912158884536,
+      "norm": 0.9999999999243936
+    },
+    {
+      "j_multiplier": 0.7,
+      "final_energy": -15.396114043034922,
+      "entanglement_entropy": 1.0550037291717433,
+      "norm": 0.9999999997745813
+    },
+    {
+      "j_multiplier": 0.8,
+      "final_energy": -16.782310049746492,
+      "entanglement_entropy": 1.0866568608492961,
+      "norm": 0.9999999989432358
+    },
+    {
+      "j_multiplier": 0.8999999999999999,
+      "final_energy": -17.98681003258306,
+      "entanglement_entropy": 1.1048478928654364,
+      "norm": 0.9999999964174733
+    },
+    {
+      "j_multiplier": 1.0,
+      "final_energy": -19.00310182187885,
+      "entanglement_entropy": 1.1099681139853665,
+      "norm": 0.999999990118145
+    },
+    {
+      "j_multiplier": 1.0999999999999999,
+      "final_energy": -19.834458410583252,
+      "entanglement_entropy": 1.1032958949867973,
+      "norm": 0.9999999808810985
+    },
+    {
+      "j_multiplier": 1.2,
+      "final_energy": -20.49240223223839,
+      "entanglement_entropy": 1.0867800796872045,
+      "norm": 0.9999999520288398
+    },
+    {
+      "j_multiplier": 1.2999999999999998,
+      "final_energy": -20.994535396481922,
+      "entanglement_entropy": 1.0627802093234968,
+      "norm": 0.9999999171942747
+    },
+    {
+      "j_multiplier": 1.4,
+      "final_energy": -21.36288612997128,
+      "entanglement_entropy": 1.0338140268494036,
+      "norm": 0.9999998428617669
+    },
+    {
+      "j_multiplier": 1.4999999999999998,
+      "final_energy": -21.62072826004813,
+      "entanglement_entropy": 1.0023562136511894,
+      "norm": 0.999999684083892
+    },
+    {
+      "j_multiplier": 1.5999999999999999,
+      "final_energy": -21.79116443957702,
+      "entanglement_entropy": 0.970601690963009,
+      "norm": 0.9999995360034376
+    },
+    {
+      "j_multiplier": 1.6999999999999997,
+      "final_energy": -21.895181495157047,
+      "entanglement_entropy": 0.94039890406025,
+      "norm": 0.9999991446722948
+    },
+    {
+      "j_multiplier": 1.7999999999999998,
+      "final_energy": -21.95155216925859,
+      "entanglement_entropy": 0.9130454235010004,
+      "norm": 0.9999987453263368
+    },
+    {
+      "j_multiplier": 1.9,
+      "final_energy": -21.972823435188047,
+      "entanglement_entropy": 0.8893519154698522,
+      "norm": 0.9999980924095728
+    },
+    {
+      "j_multiplier": 1.9999999999999998,
+      "final_energy": -21.97055845718538,
+      "entanglement_entropy": 0.8696208729257238,
+      "norm": 0.9999972673766422
+    },
+    {
+      "j_multiplier": 2.1,
+      "final_energy": -21.95124912778976,
+      "entanglement_entropy": 0.8536791308126741,
+      "norm": 0.9999962409374007
+    },
+    {
+      "j_multiplier": 2.1999999999999997,
+      "final_energy": -21.91863368673711,
+      "entanglement_entropy": 0.8411171912547564,
+      "norm": 0.9999942211748818
+    },
+    {
+      "j_multiplier": 2.3,
+      "final_energy": -21.87399644490346,
+      "entanglement_entropy": 0.8312811856942443,
+      "norm": 0.9999938499729575
+    },
+    {
+      "j_multiplier": 2.4,
+      "final_energy": -21.81864712659165,
+      "entanglement_entropy": 0.8234908279005665,
+      "norm": 0.999990552742963
+    },
+    {
+      "j_multiplier": 2.5,
+      "final_energy": -21.751652041171024,
+      "entanglement_entropy": 0.816973400454034,
+      "norm": 0.9999893836981655
+    },
+    {
+      "j_multiplier": 2.6,
+      "final_energy": -21.673149365979295,
+      "entanglement_entropy": 0.8111660157210125,
+      "norm": 0.9999881171630479
+    },
+    {
+      "j_multiplier": 2.7,
+      "final_energy": -21.586171013162705,
+      "entanglement_entropy": 0.805672333563914,
+      "norm": 0.9999837640780758
+    },
+    {
+      "j_multiplier": 2.8,
+      "final_energy": -21.490852518376933,
+      "entanglement_entropy": 0.8002433223952724,
+      "norm": 0.9999795804884455
+    },
+    {
+      "j_multiplier": 2.9,
+      "final_energy": -21.39221026870152,
+      "entanglement_entropy": 0.7946123296580277,
+      "norm": 0.9999815342588606
+    },
+    {
+      "j_multiplier": 3.0,
+      "final_energy": -21.294675600060692,
+      "entanglement_entropy": 0.7890148750820507,
+      "norm": 0.9999809240230944
+    }
+  ],
+  "grid_optimum": {
+    "j_multiplier": 1.9,
+    "final_energy": -21.972823435188047,
+    "entanglement_entropy": 0.8893519154698522,
+    "norm": 0.9999980924095728
+  },
+  "band_energy": -21.96782343518805,
+  "gp_history": [
+    {
+      "j_multiplier": 1.7068601841214408,
+      "final_energy": -21.900202341021192,
+      "phase": "random_init",
+      "ei": null
+    },
+    {
+      "j_multiplier": 1.1611584354773477,
+      "final_energy": -20.256386334653737,
+      "phase": "random_init",
+      "ei": null
+    },
+    {
+      "j_multiplier": 1.233388271427059,
+      "final_energy": -20.676341919163672,
+      "phase": "random_init",
+      "ei": null
+    },
+    {
+      "j_multiplier": 1.2485909436460705,
+      "final_energy": -20.75460722411679,
+      "phase": "random_init",
+      "ei": null
+    },
+    {
+      "j_multiplier": 2.9648459725221064,
+      "final_energy": -21.33035483104701,
+      "phase": "random_init",
+      "ei": null
+    },
+    {
+      "j_multiplier": 2.3543859649122805,
+      "final_energy": -21.845501059118376,
+      "phase": "ei_guided",
+      "ei": 0.14810097335548947
+    },
+    {
+      "j_multiplier": 2.0736842105263156,
+      "final_energy": -21.958304481268534,
+      "phase": "ei_guided",
+      "ei": 0.1143934838743402
+    },
+    {
+      "j_multiplier": 0.2,
+      "final_energy": -6.709197034921674,
+      "phase": "ei_guided",
+      "ei": 0.06824493889476552
+    },
+    {
+      "j_multiplier": 1.9403508771929823,
+      "final_energy": -21.974486655385874,
+      "phase": "ei_guided",
+      "ei": 0.0058434139478339055
+    },
+    {
+      "j_multiplier": 1.9403508771929823,
+      "final_energy": -21.974486655385874,
+      "phase": "ei_guided",
+      "ei": 1.0783883800225058e-11
+    },
+    {
+      "j_multiplier": 1.9403508771929823,
+      "final_energy": -21.974486655385874,
+      "phase": "ei_guided",
+      "ei": 1.0137722220590022e-15
+    },
+    {
+      "j_multiplier": 1.9614035087719297,
+      "final_energy": -21.97376033366297,
+      "phase": "ei_guided",
+      "ei": 2.4613607612254503e-19
+    },
+    {
+      "j_multiplier": 1.9333333333333331,
+      "final_energy": -21.974733360275224,
+      "phase": "ei_guided",
+      "ei": 3.7511336097844464e-23
+    },
+    {
+      "j_multiplier": 1.9333333333333331,
+      "final_energy": -21.974733360275224,
+      "phase": "ei_guided",
+      "ei": 2.7988963157940136e-29
+    },
+    {
+      "j_multiplier": 1.9333333333333331,
+      "final_energy": -21.974733360275224,
+      "phase": "ei_guided",
+      "ei": 3.4805914722602694e-35
+    },
+    {
+      "j_multiplier": 1.9333333333333331,
+      "final_energy": -21.974733360275224,
+      "phase": "ei_guided",
+      "ei": 1.3089562923980237e-41
+    },
+    {
+      "j_multiplier": 1.926315789473684,
+      "final_energy": -21.974259633340886,
+      "phase": "ei_guided",
+      "ei": 1.6337112118202153e-48
+    },
+    {
+      "j_multiplier": 1.982456140350877,
+      "final_energy": -21.97242578224307,
+      "phase": "ei_guided",
+      "ei": 1.616233081509674e-55
+    },
+    {
+      "j_multiplier": 1.9122807017543857,
+      "final_energy": -21.97365366421354,
+      "phase": "ei_guided",
+      "ei": 5.335697444439501e-62
+    },
+    {
+      "j_multiplier": 2.0035087719298246,
+      "final_energy": -21.970416002995837,
+      "phase": "ei_guided",
+      "ei": 9.367277841888796e-70
+    },
+    {
+      "j_multiplier": 1.9052631578947365,
+      "final_energy": -21.97302193258735,
+      "phase": "ei_guided",
+      "ei": 1.4582523178753081e-74
+    },
+    {
+      "j_multiplier": 1.9052631578947365,
+      "final_energy": -21.97302193258735,
+      "phase": "ei_guided",
+      "ei": 4.5469185433746294e-86
+    },
+    {
+      "j_multiplier": 2.0105263157894737,
+      "final_energy": -21.969467424152242,
+      "phase": "ei_guided",
+      "ei": 8.731160641195619e-93
+    },
+    {
+      "j_multiplier": 1.9052631578947365,
+      "final_energy": -21.97302193258735,
+      "phase": "ei_guided",
+      "ei": 1.802543768030918e-102
+    },
+    {
+      "j_multiplier": 1.8982456140350874,
+      "final_energy": -21.972876579331317,
+      "phase": "ei_guided",
+      "ei": 8.995009972222902e-116
+    }
+  ],
+  "gp_best_energy": -21.974733360275224,
+  "gp_evaluations_to_band": 9,
+  "random_history": [
+    {
+      "j_multiplier": 1.7068601841214408,
+      "final_energy": -21.900202341021192,
+      "phase": "random_baseline",
+      "ei": null
+    },
+    {
+      "j_multiplier": 1.1611584354773477,
+      "final_energy": -20.256386334653737,
+      "phase": "random_baseline",
+      "ei": null
+    },
+    {
+      "j_multiplier": 1.233388271427059,
+      "final_energy": -20.676341919163672,
+      "phase": "random_baseline",
+      "ei": null
+    },
+    {
+      "j_multiplier": 1.2485909436460705,
+      "final_energy": -20.75460722411679,
+      "phase": "random_baseline",
+      "ei": null
+    },
+    {
+      "j_multiplier": 2.9648459725221064,
+      "final_energy": -21.33035483104701,
+      "phase": "random_baseline",
+      "ei": null
+    },
+    {
+      "j_multiplier": 1.1433800140039083,
+      "final_energy": -20.140229033331607,
+      "phase": "random_baseline",
+      "ei": null
+    },
+    {
+      "j_multiplier": 1.8823994426390334,
+      "final_energy": -21.97107334270689,
+      "phase": "random_baseline",
+      "ei": null
+    },
+    {
+      "j_multiplier": 1.0339276383456915,
+      "final_energy": -19.305467904265956,
+      "phase": "random_baseline",
+      "ei": null
+    },
+    {
+      "j_multiplier": 0.8652028451476048,
+      "final_energy": -17.58891826368178,
+      "phase": "random_baseline",
+      "ei": null
+    },
+    {
+      "j_multiplier": 2.43935559726407,
+      "final_energy": -21.79190025561506,
+      "phase": "random_baseline",
+      "ei": null
+    },
+    {
+      "j_multiplier": 1.1381264345468831,
+      "final_energy": -20.104944819950948,
+      "phase": "random_baseline",
+      "ei": null
+    },
+    {
+      "j_multiplier": 1.3361654899358943,
+      "final_energy": -21.142125708472125,
+      "phase": "random_baseline",
+      "ei": null
+    },
+    {
+      "j_multiplier": 1.1980199100783608,
+      "final_energy": -20.48091272605888,
+      "phase": "random_baseline",
+      "ei": null
+    },
+    {
+      "j_multiplier": 2.089591042420152,
+      "final_energy": -21.954282396621934,
+      "phase": "random_baseline",
+      "ei": null
+    },
+    {
+      "j_multiplier": 1.5690477617908634,
+      "final_energy": -21.746418443926313,
+      "phase": "random_baseline",
+      "ei": null
+    },
+    {
+      "j_multiplier": 2.616152006782842,
+      "final_energy": -21.66029537470617,
+      "phase": "random_baseline",
+      "ei": null
+    },
+    {
+      "j_multiplier": 2.3612234160888126,
+      "final_energy": -21.840947244384783,
+      "phase": "random_baseline",
+      "ei": null
+    },
+    {
+      "j_multiplier": 0.4324541892019986,
+      "final_energy": -10.961441724375883,
+      "phase": "random_baseline",
+      "ei": null
+    },
+    {
+      "j_multiplier": 1.5020274743138464,
+      "final_energy": -21.62483487182088,
+      "phase": "random_baseline",
+      "ei": null
+    },
+    {
+      "j_multiplier": 2.4258288130162318,
+      "final_energy": -21.803909746489044,
+      "phase": "random_baseline",
+      "ei": null
+    },
+    {
+      "j_multiplier": 0.2559009044553401,
+      "final_energy": -7.728729320583367,
+      "phase": "random_baseline",
+      "ei": null
+    },
+    {
+      "j_multiplier": 1.3167842439453856,
+      "final_energy": -21.065156675263065,
+      "phase": "random_baseline",
+      "ei": null
+    },
+    {
+      "j_multiplier": 2.6844492633019366,
+      "final_energy": -21.599707976889114,
+      "phase": "random_baseline",
+      "ei": null
+    },
+    {
+      "j_multiplier": 1.7425742401900879,
+      "final_energy": -21.924085955931464,
+      "phase": "random_baseline",
+      "ei": null
+    },
+    {
+      "j_multiplier": 2.9189414043377915,
+      "final_energy": -21.374415943381567,
+      "phase": "random_baseline",
+      "ei": null
+    }
+  ],
+  "random_best_energy": -21.97107334270689,
+  "random_evaluations_to_band": 7,
+  "shuffled_history": [
+    {
+      "j_multiplier": 1.7068601841214408,
+      "final_energy": -21.900202341021192,
+      "phase": "random_init",
+      "ei": null
+    },
+    {
+      "j_multiplier": 1.1611584354773477,
+      "final_energy": -20.256386334653737,
+      "phase": "random_init",
+      "ei": null
+    },
+    {
+      "j_multiplier": 1.233388271427059,
+      "final_energy": -20.676341919163672,
+      "phase": "random_init",
+      "ei": null
+    },
+    {
+      "j_multiplier": 1.2485909436460705,
+      "final_energy": -20.75460722411679,
+      "phase": "random_init",
+      "ei": null
+    },
+    {
+      "j_multiplier": 2.9648459725221064,
+      "final_energy": -21.33035483104701,
+      "phase": "random_init",
+      "ei": null
+    },
+    {
+      "j_multiplier": 2.992982456140351,
+      "final_energy": -21.301534783352338,
+      "phase": "ei_guided",
+      "ei": 0.11197346570730345
+    },
+    {
+      "j_multiplier": 1.294736842105263,
+      "final_energy": -20.971756264153356,
+      "phase": "ei_guided",
+      "ei": 0.2358972778670082
+    },
+    {
+      "j_multiplier": 1.2035087719298243,
+      "final_energy": -20.51253911279354,
+      "phase": "ei_guided",
+      "ei": 0.7694168580236164
+    },
+    {
+      "j_multiplier": 1.3228070175438595,
+      "final_energy": -21.089525521007538,
+      "phase": "ei_guided",
+      "ei": 0.5820523874802902
+    },
+    {
+      "j_multiplier": 1.1333333333333333,
+      "final_energy": -20.07224540772499,
+      "phase": "ei_guided",
+      "ei": 0.46986816786399493
+    },
+    {
+      "j_multiplier": 2.9157894736842103,
+      "final_energy": -21.37704898517922,
+      "phase": "ei_guided",
+      "ei": 0.1985074735942761
+    },
+    {
+      "j_multiplier": 1.0771929824561404,
+      "final_energy": -19.66062388126626,
+      "phase": "ei_guided",
+      "ei": 0.11645172193622921
+    },
+    {
+      "j_multiplier": 1.0491228070175438,
+      "final_energy": -19.434036204909653,
+      "phase": "ei_guided",
+      "ei": 0.4717543430840735
+    },
+    {
+      "j_multiplier": 1.1122807017543859,
+      "final_energy": -19.924277943870997,
+      "phase": "ei_guided",
+      "ei": 0.9489066805309289
+    },
+    {
+      "j_multiplier": 1.6175438596491225,
+      "final_energy": -21.813771915840615,
+      "phase": "ei_guided",
+      "ei": 0.4519835074399016
+    },
+    {
+      "j_multiplier": 0.9859649122807017,
+      "final_energy": -18.871780950040066,
+      "phase": "ei_guided",
+      "ei": 0.28687580180943273
+    },
+    {
+      "j_multiplier": 0.9368421052631579,
+      "final_energy": -18.383157588269395,
+      "phase": "ei_guided",
+      "ei": 0.16358434161578947
+    },
+    {
+      "j_multiplier": 1.357894736842105,
+      "final_energy": -21.222720017677574,
+      "phase": "ei_guided",
+      "ei": 0.8795924232334347
+    },
+    {
+      "j_multiplier": 1.4,
+      "final_energy": -21.36288612997128,
+      "phase": "ei_guided",
+      "ei": 1.1803520097470013
+    },
+    {
+      "j_multiplier": 0.894736842105263,
+      "final_energy": -17.928089773766267,
+      "phase": "ei_guided",
+      "ei": 0.7014442273206748
+    },
+    {
+      "j_multiplier": 1.014035087719298,
+      "final_energy": -19.130752763706283,
+      "phase": "ei_guided",
+      "ei": 0.8935847426417803
+    },
+    {
+      "j_multiplier": 1.063157894736842,
+      "final_energy": -19.549071045137055,
+      "phase": "ei_guided",
+      "ei": 0.5167436981582442
+    },
+    {
+      "j_multiplier": 0.8596491228070176,
+      "final_energy": -17.523298601029683,
+      "phase": "ei_guided",
+      "ei": 0.706275510195756
+    },
+    {
+      "j_multiplier": 0.8175438596491227,
+      "final_energy": -17.007091620010446,
+      "phase": "ei_guided",
+      "ei": 1.1905746718638324
+    },
+    {
+      "j_multiplier": 0.9649122807017543,
+      "final_energy": -18.667925637209063,
+      "phase": "ei_guided",
+      "ei": 1.223954357189255
+    }
+  ],
+  "shuffled_best_energy": -21.900202341021192,
+  "shuffled_evaluations_to_band": null,
+  "constant_objective_max_ei": 1.70135314145234e-62,
+  "random_j_best_energy": -21.936041662772023,
+  "random_j_mean_energy": -20.548616030588676,
+  "entropy_trace": [
+    {
+      "evaluation": 1,
+      "j_multiplier": 1.7068601841214408,
+      "entanglement_entropy": 0.9384192307707426
+    },
+    {
+      "evaluation": 2,
+      "j_multiplier": 1.1611584354773477,
+      "entanglement_entropy": 1.0942217915177554
+    },
+    {
+      "evaluation": 3,
+      "j_multiplier": 1.233388271427059,
+      "entanglement_entropy": 1.0794765918901912
+    },
+    {
+      "evaluation": 4,
+      "j_multiplier": 1.2485909436460705,
+      "entanglement_entropy": 1.0758973032682162
+    },
+    {
+      "evaluation": 5,
+      "j_multiplier": 2.9648459725221064,
+      "entanglement_entropy": 0.7909990317668358
+    },
+    {
+      "evaluation": 6,
+      "j_multiplier": 2.3543859649122805,
+      "entanglement_entropy": 0.826845079646574
+    },
+    {
+      "evaluation": 7,
+      "j_multiplier": 2.0736842105263156,
+      "entanglement_entropy": 0.8575209877355072
+    },
+    {
+      "evaluation": 8,
+      "j_multiplier": 0.2,
+      "entanglement_entropy": 0.7657550878946775
+    },
+    {
+      "evaluation": 9,
+      "j_multiplier": 1.9403508771929823,
+      "entanglement_entropy": 0.8808944381444407
+    },
+    {
+      "evaluation": 10,
+      "j_multiplier": 1.9403508771929823,
+      "entanglement_entropy": 0.8808944381444407
+    },
+    {
+      "evaluation": 11,
+      "j_multiplier": 1.9403508771929823,
+      "entanglement_entropy": 0.8808944381444407
+    },
+    {
+      "evaluation": 12,
+      "j_multiplier": 1.9614035087719297,
+      "entanglement_entropy": 0.8767442339604116
+    },
+    {
+      "evaluation": 13,
+      "j_multiplier": 1.9333333333333331,
+      "entanglement_entropy": 0.8823319643497474
+    },
+    {
+      "evaluation": 14,
+      "j_multiplier": 1.9333333333333331,
+      "entanglement_entropy": 0.8823319643497474
+    },
+    {
+      "evaluation": 15,
+      "j_multiplier": 1.9333333333333331,
+      "entanglement_entropy": 0.8823319643497474
+    },
+    {
+      "evaluation": 16,
+      "j_multiplier": 1.9333333333333331,
+      "entanglement_entropy": 0.8823319643497474
+    },
+    {
+      "evaluation": 17,
+      "j_multiplier": 1.926315789473684,
+      "entanglement_entropy": 0.8837519550916674
+    },
+    {
+      "evaluation": 18,
+      "j_multiplier": 1.982456140350877,
+      "entanglement_entropy": 0.872796119642903
+    },
+    {
+      "evaluation": 19,
+      "j_multiplier": 1.9122807017543857,
+      "entanglement_entropy": 0.8867038448308832
+    },
+    {
+      "evaluation": 20,
+      "j_multiplier": 2.0035087719298246,
+      "entanglement_entropy": 0.86897307464856
+    },
+    {
+      "evaluation": 21,
+      "j_multiplier": 1.9052631578947365,
+      "entanglement_entropy": 0.8881986118855816
+    },
+    {
+      "evaluation": 22,
+      "j_multiplier": 1.9052631578947365,
+      "entanglement_entropy": 0.8881986118855816
+    },
+    {
+      "evaluation": 23,
+      "j_multiplier": 2.0105263157894737,
+      "entanglement_entropy": 0.8677573537140358
+    },
+    {
+      "evaluation": 24,
+      "j_multiplier": 1.9052631578947365,
+      "entanglement_entropy": 0.8881986118855816
+    },
+    {
+      "evaluation": 25,
+      "j_multiplier": 1.8982456140350874,
+      "entanglement_entropy": 0.8897326238983186
+    }
+  ],
+  "wall_seconds": 395.4
+}

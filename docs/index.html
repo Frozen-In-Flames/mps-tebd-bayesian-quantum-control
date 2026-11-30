@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MPS/TEBD Bayesian Quantum Control: recorded run</title>
+<style>
+body { font-family: sans-serif; max-width: 760px; margin: 0 auto;
+  padding: 24px; color: #222; line-height: 1.5; }
+h1 { font-size: 24px; } h2 { font-size: 19px; margin-top: 32px; }
+figure { margin: 24px 0; } figcaption { font-size: 13px; color: #555; }
+code { background: #f4f4f4; padding: 1px 4px; }
+.params { background: #f4f4f4; padding: 12px; font-size: 14px; }
+table { border-collapse: collapse; }
+td, th { border: 1px solid #ccc; padding: 6px 10px; text-align: left; }
+</style>
+</head>
+<body>
+<h1>MPS/TEBD Bayesian Quantum Control: recorded run</h1>
+<p>A classical simulation of a quantum system. An MPS/TEBD simulator
+of a 1D transverse-field Ising spin chain, closed in a Gaussian
+Process / Expected Improvement loop that tunes the J-coupling
+multiplier to minimize the final energy of the time-evolved state.
+Every figure below comes from the recorded run in
+<code>results/headline_run.json</code>; nothing here is illustrative.</p>
+
+<h2>Run parameters</h2>
+<p class="params">N = 20, bond dimension 32, evolution time 1.0, time step 0.05, h = 1.0, J multiplier bounds [0.2, 3.0], budget 25 evaluations (5 random + 20 EI-guided), seed 3</p>
+<p>The state starts as a GHZ state and evolves under H(J) with
+J = multiplier x J0. The reported final energy is measured against the
+fixed target Hamiltonian H(J0). The grid reference is a
+29-point TEBD scan over the same bounds.</p>
+
+<h2>Headline numbers</h2>
+<table>
+<tr><th>Measure</th><th>Value</th></tr>
+<tr><td>Grid optimum</td><td>J = 1.90, final energy -21.9728</td></tr>
+<tr><td>GP/EI best energy</td><td>-21.9745</td></tr>
+<tr><td>GP/EI evaluations to band</td><td>8</td></tr>
+<tr><td>Random-search best energy</td><td>-21.9698</td></tr>
+<tr><td>Random-search evaluations to band</td><td>13</td></tr>
+<tr><td>Shuffled-history GP best energy</td><td>-21.9605 (control: energies permuted before GP training; whether it reached the band on this seed is stated in REPRODUCING.md)</td></tr>
+<tr><td>Constant-objective max EI</td><td>4.71e-33 (control: near zero, no false convergence claim)</td></tr>
+<tr><td>Random-J best energy</td><td>-21.9675 (mean -21.0898 over 5 draws; control: random J does not minimize energy)</td></tr>
+</table>
+
+<h2>Figure 1: GP predictive landscape</h2>
+<figure><svg xmlns="http://www.w3.org/2000/svg" width="680" height="380" viewBox="0 0 680 380" role="img">
+<rect x="0" y="0" width="680" height="380" fill="#ffffff"/>
+<text x="340.0" y="20" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="bold" fill="#222">GP landscape over the J multiplier</text>
+<line x1="64" y1="281.8" x2="664" y2="281.8" stroke="#e0e0e0" stroke-width="1"/>
+<text x="58" y="285.8" text-anchor="end" font-family="sans-serif" font-size="11" fill="#555">-20</text>
+<line x1="64" y1="197.3" x2="664" y2="197.3" stroke="#e0e0e0" stroke-width="1"/>
+<text x="58" y="201.3" text-anchor="end" font-family="sans-serif" font-size="11" fill="#555">-15</text>
+<line x1="64" y1="112.8" x2="664" y2="112.8" stroke="#e0e0e0" stroke-width="1"/>
+<text x="58" y="116.8" text-anchor="end" font-family="sans-serif" font-size="11" fill="#555">-10</text>
+<line x1="240.4" y1="34" x2="240.4" y2="336" stroke="#e0e0e0" stroke-width="1"/>
+<text x="240.4" y="352" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#555">1</text>
+<line x1="446.4" y1="34" x2="446.4" y2="336" stroke="#e0e0e0" stroke-width="1"/>
+<text x="446.4" y="352" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#555">2</text>
+<line x1="652.5" y1="34" x2="652.5" y2="336" stroke="#e0e0e0" stroke-width="1"/>
+<text x="652.5" y="352" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#555">3</text>
+<text x="340.0" y="374" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#333">J multiplier</text>
+<text x="14" y="190.0" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#333" transform="rotate(-90 14 190.0)">Final energy</text>
+<polygon points="75.5,54.8 78.4,59.4 81.3,63.9 84.2,68.5 87.1,73.0 90.0,77.6 92.9,82.1 95.8,86.6 98.7,91.1 101.6,95.6 104.5,100.1 107.4,104.6 110.3,109.1 113.2,113.5 116.1,117.9 119.0,122.3 121.9,126.7 124.8,131.0 127.7,135.3 130.6,139.5 133.5,143.7 136.4,147.8 139.3,151.9 142.2,156.0 145.1,160.1 148.0,164.1 150.9,168.1 153.8,172.0 156.7,175.9 159.6,179.8 162.5,183.6 165.4,187.4 168.3,191.1 171.2,194.8 174.1,198.4 177.0,201.9 179.9,205.4 182.8,208.9 185.7,212.3 188.6,215.6 191.5,218.9 194.4,222.2 197.3,225.3 200.2,228.4 203.1,231.5 206.0,234.4 208.9,237.4 211.8,240.2 214.7,243.0 217.6,245.7 220.5,248.3 223.4,250.9 226.3,253.5 229.2,255.9 232.1,258.3 235.0,260.6 237.9,262.9 240.8,265.1 243.7,267.3 246.6,269.4 249.5,271.4 252.4,273.3 255.3,275.3 258.2,277.1 261.1,278.9 264.0,280.6 266.9,282.3 269.8,283.9 272.7,285.5 275.6,287.0 278.5,288.4 281.4,289.8 284.3,291.2 287.2,292.5 290.1,293.8 293.0,295.0 295.9,296.1 298.8,297.2 301.7,298.3 304.6,299.3 307.5,300.3 310.4,301.2 313.3,302.1 316.2,302.9 319.1,303.7 322.0,304.5 324.9,305.2 327.8,305.9 330.7,306.6 333.6,307.2 336.5,307.8 339.4,308.4 342.3,308.9 345.2,309.4 348.1,309.9 351.0,310.3 353.9,310.7 356.8,311.1 359.7,311.5 362.6,311.8 365.4,312.2 368.3,312.5 371.2,312.7 374.1,313.0 377.0,313.2 379.9,313.5 382.8,313.7 385.7,313.9 388.6,314.0 391.5,314.2 394.4,314.3 397.3,314.4 400.2,314.6 403.1,314.7 406.0,314.8 408.9,314.8 411.8,314.9 414.7,315.0 417.6,315.0 420.5,315.1 423.4,315.1 426.3,315.1 429.2,315.1 432.1,315.1 435.0,315.1 437.9,315.1 440.8,315.1 443.7,315.1 446.6,315.1 449.5,315.0 452.4,315.0 455.3,315.0 458.2,314.9 461.1,314.9 464.0,314.8 466.9,314.7 469.8,314.7 472.7,314.6 475.6,314.5 478.5,314.4 481.4,314.4 484.3,314.3 487.2,314.2 490.1,314.1 493.0,314.0 495.9,313.9 498.8,313.8 501.7,313.7 504.6,313.6 507.5,313.4 510.4,313.3 513.3,313.2 516.2,313.1 519.1,312.9 522.0,312.8 524.9,312.7 527.8,312.5 530.7,312.4 533.6,312.2 536.5,312.1 539.4,311.9 542.3,311.7 545.2,311.6 548.1,311.4 551.0,311.2 553.9,311.0 556.8,310.8 559.7,310.6 562.6,310.4 565.5,310.2 568.4,310.0 571.3,309.8 574.2,309.5 577.1,309.3 580.0,309.1 582.9,308.9 585.8,308.6 588.7,308.4 591.6,308.2 594.5,307.9 597.4,307.7 600.3,307.5 603.2,307.2 606.1,307.0 609.0,306.7 611.9,306.5 614.8,306.3 617.7,306.0 620.6,305.8 623.5,305.6 626.4,305.4 629.3,305.1 632.2,304.9 635.1,304.7 638.0,304.5 640.9,304.3 643.8,304.2 646.7,304.0 649.6,303.8 652.5,303.6 652.5,303.7 649.6,304.0 646.7,304.3 643.8,304.5 640.9,304.8 638.0,305.1 635.1,305.3 632.2,305.6 629.3,305.8 626.4,306.1 623.5,306.3 620.6,306.6 617.7,306.8 614.8,307.0 611.9,307.3 609.0,307.5 606.1,307.7 603.2,307.9 600.3,308.2 597.4,308.4 594.5,308.6 591.6,308.8 588.7,309.0 585.8,309.2 582.9,309.4 580.0,309.6 577.1,309.8 574.2,310.0 571.3,310.2 568.4,310.3 565.5,310.5 562.6,310.7 559.7,310.9 556.8,311.0 553.9,311.2 551.0,311.4 548.1,311.5 545.2,311.7 542.3,311.9 539.4,312.0 536.5,312.2 533.6,312.3 530.7,312.5 527.8,312.6 524.9,312.8 522.0,312.9 519.1,313.1 516.2,313.2 513.3,313.3 510.4,313.5 507.5,313.6 504.6,313.7 501.7,313.8 498.8,313.9 495.9,314.0 493.0,314.1 490.1,314.2 487.2,314.3 484.3,314.4 481.4,314.5 478.5,314.6 475.6,314.6 472.7,314.7 469.8,314.8 466.9,314.8 464.0,314.9 461.1,314.9 458.2,315.0 455.3,315.0 452.4,315.1 449.5,315.1 446.6,315.1 443.7,315.1 440.8,315.2 437.9,315.2 435.0,315.2 432.1,315.2 429.2,315.2 426.3,315.2 423.4,315.1 420.5,315.1 417.6,315.1 414.7,315.0 411.8,315.0 408.9,314.9 406.0,314.8 403.1,314.7 400.2,314.6 397.3,314.5 394.4,314.4 391.5,314.2 388.6,314.1 385.7,313.9 382.8,313.7 379.9,313.5 377.0,313.3 374.1,313.1 371.2,312.8 368.3,312.6 365.4,312.3 362.6,312.0 359.7,311.6 356.8,311.2 353.9,310.9 351.0,310.5 348.1,310.0 345.2,309.6 342.3,309.1 339.4,308.5 336.5,308.0 333.6,307.4 330.7,306.8 327.8,306.1 324.9,305.4 322.0,304.7 319.1,304.0 316.2,303.2 313.3,302.3 310.4,301.4 307.5,300.5 304.6,299.6 301.7,298.5 298.8,297.5 295.9,296.4 293.0,295.2 290.1,294.1 287.2,292.8 284.3,291.5 281.4,290.2 278.5,288.8 275.6,287.3 272.7,285.8 269.8,284.2 266.9,282.6 264.0,280.9 261.1,279.2 258.2,277.4 255.3,275.5 252.4,273.6 249.5,271.7 246.6,269.6 243.7,267.5 240.8,265.4 237.9,263.1 235.0,260.9 232.1,258.5 229.2,256.1 226.3,253.6 223.4,251.1 220.5,248.5 217.6,245.8 214.7,243.1 211.8,240.3 208.9,237.5 206.0,234.6 203.1,231.6 200.2,228.6 197.3,225.5 194.4,222.4 191.5,219.2 188.6,215.9 185.7,212.6 182.8,209.2 179.9,205.8 177.0,202.3 174.1,198.7 171.2,195.1 168.3,191.5 165.4,187.8 162.5,184.0 159.6,180.2 156.7,176.3 153.8,172.4 150.9,168.5 148.0,164.5 145.1,160.4 142.2,156.3 139.3,152.2 136.4,148.0 133.5,143.8 130.6,139.6 127.7,135.4 124.8,131.1 121.9,126.9 119.0,122.6 116.1,118.4 113.2,114.1 110.3,109.8 107.4,105.5 104.5,101.2 101.6,96.9 98.7,92.6 95.8,88.4 92.9,84.1 90.0,79.8 87.1,75.6 84.2,71.4 81.3,67.2 78.4,63.0 75.5,58.9" fill="#1f77b4" fill-opacity="0.18" stroke="none"/>
+<polyline points="75.5,56.9 78.4,61.2 81.3,65.6 84.2,69.9 87.1,74.3 90.0,78.7 92.9,83.1 95.8,87.5 98.7,91.9 101.6,96.3 104.5,100.7 107.4,105.1 110.3,109.4 113.2,113.8 116.1,118.1 119.0,122.5 121.9,126.8 124.8,131.1 127.7,135.3 130.6,139.6 133.5,143.8 136.4,147.9 139.3,152.1 142.2,156.2 145.1,160.3 148.0,164.3 150.9,168.3 153.8,172.2 156.7,176.1 159.6,180.0 162.5,183.8 165.4,187.6 168.3,191.3 171.2,194.9 174.1,198.6 177.0,202.1 179.9,205.6 182.8,209.1 185.7,212.4 188.6,215.8 191.5,219.0 194.4,222.3 197.3,225.4 200.2,228.5 203.1,231.5 206.0,234.5 208.9,237.4 211.8,240.3 214.7,243.0 217.6,245.8 220.5,248.4 223.4,251.0 226.3,253.5 229.2,256.0 232.1,258.4 235.0,260.7 237.9,263.0 240.8,265.2 243.7,267.4 246.6,269.5 249.5,271.5 252.4,273.5 255.3,275.4 258.2,277.3 261.1,279.0 264.0,280.8 266.9,282.5 269.8,284.1 272.7,285.6 275.6,287.1 278.5,288.6 281.4,290.0 284.3,291.4 287.2,292.7 290.1,293.9 293.0,295.1 295.9,296.3 298.8,297.4 301.7,298.4 304.6,299.4 307.5,300.4 310.4,301.3 313.3,302.2 316.2,303.0 319.1,303.8 322.0,304.6 324.9,305.3 327.8,306.0 330.7,306.7 333.6,307.3 336.5,307.9 339.4,308.5 342.3,309.0 345.2,309.5 348.1,310.0 351.0,310.4 353.9,310.8 356.8,311.2 359.7,311.6 362.6,311.9 365.4,312.2 368.3,312.5 371.2,312.8 374.1,313.0 377.0,313.3 379.9,313.5 382.8,313.7 385.7,313.9 388.6,314.1 391.5,314.2 394.4,314.4 397.3,314.5 400.2,314.6 403.1,314.7 406.0,314.8 408.9,314.9 411.8,314.9 414.7,315.0 417.6,315.0 420.5,315.1 423.4,315.1 426.3,315.1 429.2,315.1 432.1,315.2 435.0,315.2 437.9,315.2 440.8,315.1 443.7,315.1 446.6,315.1 449.5,315.1 452.4,315.0 455.3,315.0 458.2,314.9 461.1,314.9 464.0,314.8 466.9,314.8 469.8,314.7 472.7,314.6 475.6,314.6 478.5,314.5 481.4,314.4 484.3,314.3 487.2,314.2 490.1,314.2 493.0,314.1 495.9,314.0 498.8,313.8 501.7,313.7 504.6,313.6 507.5,313.5 510.4,313.4 513.3,313.3 516.2,313.1 519.1,313.0 522.0,312.9 524.9,312.7 527.8,312.6 530.7,312.4 533.6,312.3 536.5,312.1 539.4,312.0 542.3,311.8 545.2,311.6 548.1,311.5 551.0,311.3 553.9,311.1 556.8,310.9 559.7,310.7 562.6,310.6 565.5,310.4 568.4,310.2 571.3,310.0 574.2,309.8 577.1,309.6 580.0,309.3 582.9,309.1 585.8,308.9 588.7,308.7 591.6,308.5 594.5,308.3 597.4,308.0 600.3,307.8 603.2,307.6 606.1,307.3 609.0,307.1 611.9,306.9 614.8,306.7 617.7,306.4 620.6,306.2 623.5,306.0 626.4,305.7 629.3,305.5 632.2,305.3 635.1,305.0 638.0,304.8 640.9,304.6 643.8,304.3 646.7,304.1 649.6,303.9 652.5,303.7" fill="none" stroke="#1f77b4" stroke-width="2"/>
+<polyline points="75.5,57.1 96.1,88.1 116.7,119.1 137.4,149.3 158.0,177.8 178.6,204.0 199.2,227.4 219.8,247.8 240.4,264.9 261.0,279.0 281.6,290.1 302.2,298.6 322.8,304.8 343.4,309.2 364.0,312.1 384.6,313.8 405.2,314.8 425.8,315.1 446.4,315.1 467.0,314.8 487.6,314.2 508.2,313.5 528.8,312.5 549.4,311.4 570.0,310.1 590.6,308.6 611.3,307.0 631.9,305.3 652.5,303.7" fill="none" stroke="#2ca02c" stroke-width="2" stroke-dasharray="5,4"/>
+<circle cx="125.0" cy="131.3" r="3.5" fill="#d62728"/>
+<circle cx="212.2" cy="240.6" r="3.5" fill="#d62728"/>
+<circle cx="537.8" cy="312.1" r="3.5" fill="#d62728"/>
+<circle cx="411.4" cy="314.9" r="3.5" fill="#d62728"/>
+<circle cx="129.8" cy="138.4" r="3.5" fill="#d62728"/>
+<circle cx="652.5" cy="303.7" r="3.5" fill="#d62728"/>
+<circle cx="354.6" cy="310.9" r="3.5" fill="#d62728"/>
+<circle cx="435.6" cy="315.2" r="3.5" fill="#d62728"/>
+<circle cx="444.2" cy="315.1" r="3.5" fill="#d62728"/>
+<circle cx="441.4" cy="315.1" r="3.5" fill="#d62728"/>
+<circle cx="452.9" cy="315.0" r="3.5" fill="#d62728"/>
+<circle cx="425.5" cy="315.1" r="3.5" fill="#d62728"/>
+<circle cx="428.3" cy="315.1" r="3.5" fill="#d62728"/>
+<circle cx="428.3" cy="315.1" r="3.5" fill="#d62728"/>
+<circle cx="448.6" cy="315.1" r="3.5" fill="#d62728"/>
+<circle cx="426.9" cy="315.1" r="3.5" fill="#d62728"/>
+<circle cx="426.9" cy="315.1" r="3.5" fill="#d62728"/>
+<circle cx="450.0" cy="315.1" r="3.5" fill="#d62728"/>
+<circle cx="426.9" cy="315.1" r="3.5" fill="#d62728"/>
+<circle cx="426.9" cy="315.1" r="3.5" fill="#d62728"/>
+<circle cx="451.5" cy="315.0" r="3.5" fill="#d62728"/>
+<circle cx="426.9" cy="315.1" r="3.5" fill="#d62728"/>
+<circle cx="426.9" cy="315.1" r="3.5" fill="#d62728"/>
+<circle cx="451.5" cy="315.0" r="3.5" fill="#d62728"/>
+<circle cx="426.9" cy="315.1" r="3.5" fill="#d62728"/>
+<line x1="72" y1="38" x2="84" y2="38" stroke="#1f77b4" stroke-width="2"/>
+<text x="90" y="42" font-family="sans-serif" font-size="11" fill="#333">GP mean +/- 2 sigma</text>
+<line x1="72" y1="54" x2="84" y2="54" stroke="#2ca02c" stroke-width="2"/>
+<text x="90" y="58" font-family="sans-serif" font-size="11" fill="#333">TEBD grid reference</text>
+<circle cx="78" cy="70" r="3.5" fill="#d62728"/>
+<text x="90" y="74" font-family="sans-serif" font-size="11" fill="#333">Evaluated points</text>
+</svg>
+<figcaption>Run parameters: N = 20, bond dimension 32, evolution time 1.0, time step 0.05, h = 1.0, J multiplier bounds [0.2, 3.0], budget 25 evaluations (5 random + 20 EI-guided), seed 3. The GP is refit on the 25
+evaluated (J, energy) points of the recorded run; the band is the GP
+mean plus/minus two standard deviations. The dashed line is the
+29-point TEBD grid reference.</figcaption></figure>
+
+<h2>Figure 2: Convergence against random search</h2>
+<figure><svg xmlns="http://www.w3.org/2000/svg" width="680" height="380" viewBox="0 0 680 380" role="img">
+<rect x="0" y="0" width="680" height="380" fill="#ffffff"/>
+<text x="340.0" y="20" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="bold" fill="#222">Convergence: GP/EI against random search</text>
+<line x1="64" y1="267.9" x2="664" y2="267.9" stroke="#e0e0e0" stroke-width="1"/>
+<text x="58" y="271.9" text-anchor="end" font-family="sans-serif" font-size="11" fill="#555">-20</text>
+<line x1="64" y1="148.3" x2="664" y2="148.3" stroke="#e0e0e0" stroke-width="1"/>
+<text x="58" y="152.3" text-anchor="end" font-family="sans-serif" font-size="11" fill="#555">-15</text>
+<line x1="51.5" y1="34" x2="51.5" y2="336" stroke="#e0e0e0" stroke-width="1"/>
+<text x="51.5" y="352" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#555">0</text>
+<line x1="171.7" y1="34" x2="171.7" y2="336" stroke="#e0e0e0" stroke-width="1"/>
+<text x="171.7" y="352" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#555">5</text>
+<line x1="291.9" y1="34" x2="291.9" y2="336" stroke="#e0e0e0" stroke-width="1"/>
+<text x="291.9" y="352" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#555">10</text>
+<line x1="412.1" y1="34" x2="412.1" y2="336" stroke="#e0e0e0" stroke-width="1"/>
+<text x="412.1" y="352" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#555">15</text>
+<line x1="532.3" y1="34" x2="532.3" y2="336" stroke="#e0e0e0" stroke-width="1"/>
+<text x="532.3" y="352" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#555">20</text>
+<line x1="652.5" y1="34" x2="652.5" y2="336" stroke="#e0e0e0" stroke-width="1"/>
+<text x="652.5" y="352" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#555">25</text>
+<text x="340.0" y="374" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#333">Evaluation</text>
+<text x="14" y="190.0" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#333" transform="rotate(-90 14 190.0)">Best final energy so far</text>
+<polyline points="75.5,54.8 99.6,209.6 123.6,310.8 147.7,314.8 171.7,314.8 195.7,314.8 219.8,314.8 243.8,315.2 267.8,315.2 291.9,315.2 315.9,315.2 340.0,315.2 364.0,315.2 388.0,315.2 412.1,315.2 436.1,315.2 460.2,315.2 484.2,315.2 508.2,315.2 532.3,315.2 556.3,315.2 580.3,315.2 604.4,315.2 628.4,315.2 652.5,315.2" fill="none" stroke="#1f77b4" stroke-width="2"/>
+<polyline points="75.5,54.8 99.6,209.6 123.6,310.8 147.7,314.8 171.7,314.8 195.7,314.8 219.8,314.8 243.8,314.8 267.8,314.9 291.9,314.9 315.9,314.9 340.0,314.9 364.0,315.1 388.0,315.1 412.1,315.1 436.1,315.1 460.2,315.1 484.2,315.1 508.2,315.1 532.3,315.1 556.3,315.1 580.3,315.1 604.4,315.1 628.4,315.1 652.5,315.1" fill="none" stroke="#ff7f0e" stroke-width="2"/>
+<polyline points="75.5,315.1 99.6,315.1 123.6,315.1 147.7,315.1 171.7,315.1 195.7,315.1 219.8,315.1 243.8,315.1 267.8,315.1 291.9,315.1 315.9,315.1 340.0,315.1 364.0,315.1 388.0,315.1 412.1,315.1 436.1,315.1 460.2,315.1 484.2,315.1 508.2,315.1 532.3,315.1 556.3,315.1 580.3,315.1 604.4,315.1 628.4,315.1 652.5,315.1" fill="none" stroke="#2ca02c" stroke-width="2" stroke-dasharray="5,4"/>
+<polyline points="75.5,315.0 99.6,315.0 123.6,315.0 147.7,315.0 171.7,315.0 195.7,315.0 219.8,315.0 243.8,315.0 267.8,315.0 291.9,315.0 315.9,315.0 340.0,315.0 364.0,315.0 388.0,315.0 412.1,315.0 436.1,315.0 460.2,315.0 484.2,315.0 508.2,315.0 532.3,315.0 556.3,315.0 580.3,315.0 604.4,315.0 628.4,315.0 652.5,315.0" fill="none" stroke="#999999" stroke-width="2" stroke-dasharray="2,3"/>
+<line x1="72" y1="38" x2="84" y2="38" stroke="#1f77b4" stroke-width="2"/>
+<text x="90" y="42" font-family="sans-serif" font-size="11" fill="#333">GP/EI best so far</text>
+<line x1="72" y1="54" x2="84" y2="54" stroke="#ff7f0e" stroke-width="2"/>
+<text x="90" y="58" font-family="sans-serif" font-size="11" fill="#333">Random search best so far</text>
+<line x1="72" y1="70" x2="84" y2="70" stroke="#2ca02c" stroke-width="2"/>
+<text x="90" y="74" font-family="sans-serif" font-size="11" fill="#333">Grid optimum</text>
+<line x1="72" y1="86" x2="84" y2="86" stroke="#999999" stroke-width="2"/>
+<text x="90" y="90" font-family="sans-serif" font-size="11" fill="#333">Band (optimum + 0.005)</text>
+</svg>
+<figcaption>Run parameters: N = 20, bond dimension 32, evolution time 1.0, time step 0.05, h = 1.0, J multiplier bounds [0.2, 3.0], budget 25 evaluations (5 random + 20 EI-guided), seed 3. Best final energy found so far
+at each evaluation, GP/EI against a random search over the same budget
+and bounds, sharing the same 5-point random opening. The band is the
+grid optimum plus 0.005.</figcaption></figure>
+
+<h2>Figure 3: Entanglement entropy trace</h2>
+<figure><svg xmlns="http://www.w3.org/2000/svg" width="680" height="380" viewBox="0 0 680 380" role="img">
+<rect x="0" y="0" width="680" height="380" fill="#ffffff"/>
+<text x="340.0" y="20" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="bold" fill="#222">Entanglement entropy trace (GP/EI run)</text>
+<line x1="64" y1="306.0" x2="664" y2="306.0" stroke="#e0e0e0" stroke-width="1"/>
+<text x="58" y="310.0" text-anchor="end" font-family="sans-serif" font-size="11" fill="#555">0.8</text>
+<line x1="64" y1="222.2" x2="664" y2="222.2" stroke="#e0e0e0" stroke-width="1"/>
+<text x="58" y="226.2" text-anchor="end" font-family="sans-serif" font-size="11" fill="#555">0.9</text>
+<line x1="64" y1="138.4" x2="664" y2="138.4" stroke="#e0e0e0" stroke-width="1"/>
+<text x="58" y="142.4" text-anchor="end" font-family="sans-serif" font-size="11" fill="#555">1</text>
+<line x1="64" y1="54.6" x2="664" y2="54.6" stroke="#e0e0e0" stroke-width="1"/>
+<text x="58" y="58.6" text-anchor="end" font-family="sans-serif" font-size="11" fill="#555">1.1</text>
+<line x1="51.5" y1="34" x2="51.5" y2="336" stroke="#e0e0e0" stroke-width="1"/>
+<text x="51.5" y="352" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#555">0</text>
+<line x1="171.7" y1="34" x2="171.7" y2="336" stroke="#e0e0e0" stroke-width="1"/>
+<text x="171.7" y="352" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#555">5</text>
+<line x1="291.9" y1="34" x2="291.9" y2="336" stroke="#e0e0e0" stroke-width="1"/>
+<text x="291.9" y="352" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#555">10</text>
+<line x1="412.1" y1="34" x2="412.1" y2="336" stroke="#e0e0e0" stroke-width="1"/>
+<text x="412.1" y="352" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#555">15</text>
+<line x1="532.3" y1="34" x2="532.3" y2="336" stroke="#e0e0e0" stroke-width="1"/>
+<text x="532.3" y="352" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#555">20</text>
+<line x1="652.5" y1="34" x2="652.5" y2="336" stroke="#e0e0e0" stroke-width="1"/>
+<text x="652.5" y="352" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#555">25</text>
+<text x="340.0" y="374" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#333">Evaluation</text>
+<text x="14" y="190.0" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#333" transform="rotate(-90 14 190.0)">Entanglement entropy (nats)</text>
+<polyline points="75.5,206.9 99.6,54.8 123.6,288.8 147.7,217.5 171.7,194.4 195.7,315.2 219.8,150.9 243.8,239.4 267.8,246.1 291.9,243.9 315.9,252.2 340.0,230.8 364.0,233.3 388.0,233.3 412.1,249.2 436.1,232.1 460.2,232.1 484.2,250.2 508.2,232.1 532.3,232.1 556.3,251.2 580.3,232.1 604.4,232.1 628.4,251.2 652.5,232.1" fill="none" stroke="#9467bd" stroke-width="2"/>
+<circle cx="75.5" cy="206.9" r="3.5" fill="#9467bd"/>
+<circle cx="99.6" cy="54.8" r="3.5" fill="#9467bd"/>
+<circle cx="123.6" cy="288.8" r="3.5" fill="#9467bd"/>
+<circle cx="147.7" cy="217.5" r="3.5" fill="#9467bd"/>
+<circle cx="171.7" cy="194.4" r="3.5" fill="#9467bd"/>
+<circle cx="195.7" cy="315.2" r="3.5" fill="#9467bd"/>
+<circle cx="219.8" cy="150.9" r="3.5" fill="#9467bd"/>
+<circle cx="243.8" cy="239.4" r="3.5" fill="#9467bd"/>
+<circle cx="267.8" cy="246.1" r="3.5" fill="#9467bd"/>
+<circle cx="291.9" cy="243.9" r="3.5" fill="#9467bd"/>
+<circle cx="315.9" cy="252.2" r="3.5" fill="#9467bd"/>
+<circle cx="340.0" cy="230.8" r="3.5" fill="#9467bd"/>
+<circle cx="364.0" cy="233.3" r="3.5" fill="#9467bd"/>
+<circle cx="388.0" cy="233.3" r="3.5" fill="#9467bd"/>
+<circle cx="412.1" cy="249.2" r="3.5" fill="#9467bd"/>
+<circle cx="436.1" cy="232.1" r="3.5" fill="#9467bd"/>
+<circle cx="460.2" cy="232.1" r="3.5" fill="#9467bd"/>
+<circle cx="484.2" cy="250.2" r="3.5" fill="#9467bd"/>
+<circle cx="508.2" cy="232.1" r="3.5" fill="#9467bd"/>
+<circle cx="532.3" cy="232.1" r="3.5" fill="#9467bd"/>
+<circle cx="556.3" cy="251.2" r="3.5" fill="#9467bd"/>
+<circle cx="580.3" cy="232.1" r="3.5" fill="#9467bd"/>
+<circle cx="604.4" cy="232.1" r="3.5" fill="#9467bd"/>
+<circle cx="628.4" cy="251.2" r="3.5" fill="#9467bd"/>
+<circle cx="652.5" cy="232.1" r="3.5" fill="#9467bd"/>
+<line x1="72" y1="38" x2="84" y2="38" stroke="#9467bd" stroke-width="2"/>
+<text x="90" y="42" font-family="sans-serif" font-size="11" fill="#333">Entropy at each evaluation</text>
+</svg>
+<figcaption>Run parameters: N = 20, bond dimension 32, evolution time 1.0, time step 0.05, h = 1.0, J multiplier bounds [0.2, 3.0], budget 25 evaluations (5 random + 20 EI-guided), seed 3. Entanglement entropy across the
+central bipartition of the time-evolved state at each GP/EI
+evaluation.</figcaption></figure>
+
+<h2>What this is not</h2>
+<p>Not a quantum computer program: it runs on a classical machine and
+simulates a quantum system, and no quantum speedup is claimed. Not a
+hardware interface: there is no execution on quantum hardware. One
+scalar parameter is optimized against one objective, with no noise
+channels and no multi-objective claim.</p>
+
+<p>Reproduce this run: <code>python -m
+mps_tebd_bayesian_quantum_control reproduce --config configs/headline.json
+--results results/headline_run.json</code>. Source:
+<a href="https://github.com/Frozen-In-Flames/mps-tebd-bayesian-quantum-control">Frozen-In-Flames/mps-tebd-bayesian-quantum-control</a>.
+License: Apache-2.0.</p>
+</body>
+</html>

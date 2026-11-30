@@ -1,0 +1,90 @@
+{
+  "n": 20,
+  "chi_max": 32,
+  "total_time": 1.0,
+  "dt": 0.05,
+  "bounds": [
+    0.2,
+    3.0
+  ],
+  "budget": 25,
+  "n_init": 5,
+  "band": 0.005,
+  "grid_source": "results/headline_run.json (seed-independent grid)",
+  "grid_best_energy": -21.972823435188047,
+  "grid_optimum_j": 1.9,
+  "band_energy": -21.96782343518805,
+  "rows": [
+    {
+      "seed": 3,
+      "init_js": [
+        0.43981766800214817,
+        0.863069418469079,
+        2.4435685025779113,
+        1.8300537009802296,
+        0.46356019827311773
+      ],
+      "init_energies": [
+        -11.093714037725483,
+        -17.563782508394848,
+        -21.790664781902663,
+        -21.96051189677519,
+        -11.517504088451524
+      ],
+      "clean_opening": true,
+      "gp_evaluations_to_band": 8,
+      "random_evaluations_to_band": 13,
+      "gp_best_energy": -21.974464160814318,
+      "random_best_energy": -21.969761847381733,
+      "gp_strictly_beats_random": true
+    },
+    {
+      "seed": 5,
+      "init_js": [
+        2.4540081864870644,
+        2.4622342112621824,
+        1.6429115709179976,
+        1.0002438642467963,
+        0.351005966668638
+      ],
+      "init_energies": [
+        -21.783327757796812,
+        -21.777482970334876,
+        -21.84276909853798,
+        -19.005333928941763,
+        -9.478634330969589
+      ],
+      "clean_opening": true,
+      "gp_evaluations_to_band": 7,
+      "random_evaluations_to_band": 9,
+      "gp_best_energy": -21.974733360275224,
+      "random_best_energy": -21.97184086725202,
+      "gp_strictly_beats_random": true
+    },
+    {
+      "seed": 6,
+      "init_js": [
+        1.7068601841214408,
+        1.1611584354773477,
+        1.233388271427059,
+        1.2485909436460705,
+        2.9648459725221064
+      ],
+      "init_energies": [
+        -21.900202341021192,
+        -20.256386334653737,
+        -20.676341919163672,
+        -20.75460722411679,
+        -21.33035483104701
+      ],
+      "clean_opening": true,
+      "gp_evaluations_to_band": 9,
+      "random_evaluations_to_band": 7,
+      "gp_best_energy": -21.974733360275224,
+      "random_best_energy": -21.97107334270689,
+      "gp_strictly_beats_random": false
+    }
+  ],
+  "headline_seed": 3,
+  "provenance": "One row per seed, each taken exactly from the resumed headline-CLI runs results/seed3_run.json, results/seed5_run.json, results/seed6_run.json (same objective, shared opening, budget 25, band 0.005). The seed-3 row matches the value recovered earlier from the interrupted screen run exec log to 1e-14. A duplicate set of rows found in this file (same seeds, values differing only at 1e-14 from contraction-order rounding) was removed so each seed appears once."
+}

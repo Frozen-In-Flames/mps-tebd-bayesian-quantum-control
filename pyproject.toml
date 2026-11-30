@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mps-tebd-bayesian-quantum-control"
+version = "1.0.0"
+description = "MPS/TEBD simulator of a 1D transverse-field Ising chain, closed in a Gaussian Process / Expected Improvement loop that tunes the J-coupling multiplier."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+dependencies = ["numpy"]
+
+[tool.setuptools.packages.find]
+include = ["mps_tebd_bayesian_quantum_control*"]
