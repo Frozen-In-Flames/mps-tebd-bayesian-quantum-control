@@ -144,3 +144,173 @@ class GaussianProcess:
         ei = expected_improvement(mu, sigma, f_best, xi=xi)
         idx = int(np.argmax(ei))
         return float(grid[idx]), float(ei[idx]), float(np.max(ei))
+
+
+class GaussianProcessND:
+    """GP regressor over a vector parameter, anisotropic RBF kernel.
+
+    Inputs are normalized to the unit cube by the bounds given to
+    fit(), so lengthscales are comparable across dimensions. One
+    lengthscale per dimension (ARD), fit by log marginal likelihood:
+    a grid over a shared lengthscale, signal variance, and noise
+    variance (the v1 pattern), then coordinate refinement that also
+    moves each per-dimension lengthscale independently. NumPy only,
+    same as the 1D class.
+    """
+
+    def __init__(self):
+        self.x_train = None
+        self.y_train = None
+        self.bounds = None
+        self.lengthscales = None
+        self.signal_variance = 1.0
+        self.noise_variance = 1e-6
+        self._chol = None
+        self._alpha = None
+        self.y_mean = 0.0
+
+    # -- scaling ------------------------------------------------------
+
+    def _scale(self, x):
+        lo = np.array([b[0] for b in self.bounds])
+        hi = np.array([b[1] for b in self.bounds])
+        return (np.asarray(x, dtype=float) - lo) / (hi - lo)
+
+    def _unscale(self, u):
+        lo = np.array([b[0] for b in self.bounds])
+        hi = np.array([b[1] for b in self.bounds])
+        return lo + np.asarray(u, dtype=float) * (hi - lo)
+
+    # -- kernel and likelihood ----------------------------------------
+
+    @staticmethod
+    def _kernel(u1, u2, lengthscales, signal_variance):
+        diff = (u1[:, None, :] - u2[None, :, :]) / np.asarray(lengthscales)
+        return signal_variance * np.exp(-0.5 * np.sum(diff ** 2, axis=2))
+
+    def _log_marginal_likelihood(self, u, y, lengthscales, signal_variance,
+                                 noise_variance):
+        n = len(u)
+        k = self._kernel(u, u, lengthscales, signal_variance)
+        k[np.diag_indices(n)] += noise_variance
+        for jitter in (1e-10, 1e-8, 1e-6, 1e-4):
+            try:
+                chol = np.linalg.cholesky(k + jitter * np.eye(n))
+                break
+            except np.linalg.LinAlgError:
+                continue
+        else:
+            return -np.inf
+        alpha = np.linalg.solve(chol.T, np.linalg.solve(chol, y))
+        logdet = 2.0 * np.sum(np.log(np.diag(chol)))
+        return float(
+            -0.5 * y @ alpha - 0.5 * logdet - 0.5 * n * math.log(2.0 * math.pi)
+        )
+
+    def fit(self, x, y, bounds):
+        """Fit hyperparameters by marginal likelihood, then condition.
+
+        x: (n_points, n_dims) array in parameter units.
+        bounds: list of (lo, hi) per dimension.
+        """
+        x = np.asarray(x, dtype=float)
+        if x.ndim == 1:
+            x = x.reshape(-1, 1)
+        y = np.asarray(y, dtype=float).ravel()
+        self.bounds = [(float(lo), float(hi)) for lo, hi in bounds]
+        self.x_train = x
+        self.y_train = y
+        d = x.shape[1]
+        u = self._scale(x)
+        self.y_mean = float(np.mean(y))
+        yc = y - self.y_mean
+        y_scale = float(np.std(y)) if np.std(y) > 0 else 1.0
+        best = (-np.inf, np.full(d, 0.4), 1.0, 1e-6)
+        for ls in (0.15, 0.3, 0.6, 1.2):
+            for sf in (0.25, 1.0, 4.0):
+                for sn in (1e-6, 1e-4, 1e-2):
+                    lml = self._log_marginal_likelihood(
+                        u, yc, np.full(d, ls), sf * y_scale ** 2,
+                        sn * y_scale ** 2,
+                    )
+                    if lml > best[0]:
+                        best = (lml, np.full(d, ls), sf * y_scale ** 2,
+                                sn * y_scale ** 2)
+        _, ls_vec, sf, sn = best
+        ls_vec = ls_vec.copy()
+        # Coordinate refinement: shared sf/sn moves plus one
+        # lengthscale move per dimension.
+        for _ in range(3):
+            improved = False
+            moves = []
+            for dim in range(d):
+                for factor in (0.7, 1.0 / 0.7):
+                    trial = ls_vec.copy()
+                    trial[dim] *= factor
+                    moves.append((trial, sf, sn))
+            for factor in (0.7, 1.0 / 0.7):
+                moves.append((ls_vec, sf * factor, sn))
+                moves.append((ls_vec, sf, sn * factor))
+            for trial_ls, trial_sf, trial_sn in moves:
+                lml = self._log_marginal_likelihood(
+                    u, yc, trial_ls, trial_sf, trial_sn
+                )
+                if lml > best[0]:
+                    best = (lml, trial_ls.copy(), trial_sf, trial_sn)
+                    ls_vec, sf, sn = trial_ls.copy(), trial_sf, trial_sn
+                    improved = True
+            if not improved:
+                break
+        self.lengthscales = ls_vec
+        self.signal_variance = sf
+        self.noise_variance = sn
+        n = len(u)
+        k = self._kernel(u, u, ls_vec, sf)
+        k[np.diag_indices(n)] += sn
+        for jitter in (1e-10, 1e-8, 1e-6, 1e-4, 1e-2):
+            try:
+                self._chol = np.linalg.cholesky(k + jitter * np.eye(n))
+                break
+            except np.linalg.LinAlgError:
+                continue
+        else:
+            raise np.linalg.LinAlgError("GP kernel matrix is not positive definite")
+        self._alpha = np.linalg.solve(
+            self._chol.T, np.linalg.solve(self._chol, yc)
+        )
+        self._u_train = u
+        return self
+
+    def predict(self, x_new):
+        """Predictive mean and standard deviation at new points.
+
+        x_new: (n_points, n_dims) in parameter units.
+        """
+        x_new = np.asarray(x_new, dtype=float)
+        if x_new.ndim == 1:
+            x_new = x_new.reshape(1, -1)
+        u_new = self._scale(x_new)
+        k_star = self._kernel(self._u_train, u_new, self.lengthscales,
+                              self.signal_variance)
+        mu = self.y_mean + k_star.T @ self._alpha
+        v = np.linalg.solve(self._chol, k_star)
+        var = self.signal_variance - np.sum(v ** 2, axis=0)
+        return mu, np.sqrt(np.maximum(var, 0.0))
+
+    def max_expected_improvement(self, grid_per_dim=41, xi=0.01):
+        """Grid point in bounds maximizing Expected Improvement.
+
+        The grid is deterministic (grid_per_dim points per dimension
+        on the unit cube). Returns (point, ei_at_point, ei_max) with
+        the point in parameter units.
+        """
+        d = len(self.bounds)
+        axes = [np.linspace(0.0, 1.0, grid_per_dim) for _ in range(d)]
+        mesh = np.meshgrid(*axes, indexing="ij")
+        u_grid = np.stack([m.ravel() for m in mesh], axis=1)
+        x_grid = self._unscale(u_grid)
+        mu, sigma = self.predict(x_grid)
+        f_best = float(np.min(self.y_train))
+        ei = expected_improvement(mu, sigma, f_best, xi=xi)
+        idx = int(np.argmax(ei))
+        return x_grid[idx], float(ei[idx]), float(np.max(ei))

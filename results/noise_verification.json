@@ -1,0 +1,34 @@
+{
+  "config": {
+    "j_multiplier": 1.7,
+    "h_field": 1.0,
+    "n": 6,
+    "chi_max": 8,
+    "total_time": 0.5,
+    "dt": 0.05,
+    "p_dephase": 0.02,
+    "p_depolarize": 0.01,
+    "n_trajectories": 8192,
+    "seed": 1234
+  },
+  "bars": {
+    "energy_abs_diff": 0.05,
+    "energy_sem": 0.025,
+    "entropy_abs_diff": 0.05
+  },
+  "trajectory_mean_energy": -4.40515007382231,
+  "trajectory_energy_sem": 0.020898987491974035,
+  "trajectory_energy_std": 1.8915604192649829,
+  "exact_energy": -4.398394493624392,
+  "energy_abs_diff": 0.006755580197918221,
+  "trajectory_averaged_state_entropy": 1.528328966768832,
+  "exact_entropy": 1.5396859542500527,
+  "entropy_abs_diff": 0.011356987481220715,
+  "checks": {
+    "energy_within_bar": true,
+    "sem_within_bar": true,
+    "entropy_within_bar": true
+  },
+  "passed": true,
+  "wall_seconds": 263.6
+}

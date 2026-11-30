@@ -1,158 +1,287 @@
 # MPS/TEBD Bayesian Quantum Control
 
-A classical simulation of a quantum system: an MPS/TEBD simulator of a
-1D transverse-field Ising spin chain, closed in a Bayesian
-optimization loop that tunes the J-coupling multiplier to minimize the
-final energy of the time-evolved state.
+A classical simulation of a quantum system that runs its own
+experiments: an MPS/TEBD simulator of a 1D transverse-field Ising
+spin chain, closed in a Gaussian Process / Expected Improvement
+loop that tunes the chain's control parameters to minimize the
+final energy of the time-evolved state. The contribution is the
+closed loop itself, a physics core below and a learning
+controller above: observe the final energy, learn a surrogate of
+the control landscape, decide the next parameters by expected
+improvement, execute the evolution, and iterate, with no human
+choice inside the loop. v2.0.0 extends the loop on the three
+axes the first release named as missing: the controller tunes a
+parameter vector (the J-coupling multiplier and the transverse
+field) instead of one scalar, the physics core runs open-system
+noise (dephasing and depolarizing channels) by quantum
+trajectories, and the same evolution is built as a Qiskit
+circuit with a local Aer verification and an IBM Quantum
+hardware submission path.
 
-This implements, from scratch, the two-layer architecture described
-in an Astral Gateway newsletter article on quantum control (Nov 11,
-2025). No source code is cited or linked in that article, so this is
-an independent implementation of the described architecture, not a
-port or a continuation of any existing codebase.
+Derived from "Autonomous Quantum Lab (AQL): Self-Optimizing
+Quantum Control" by Aries Hilton (The Astral Gateway,
+November 2025), which describes the architecture as one
+decoupled two-layer system: a tensor-network physics core, and
+a five-phase autonomous optimization cycle (Observe, Learn,
+Decide, Execute, Iterate) that learns from measurement data
+while a safety layer watches system health. The shipped names
+describe what is technically implemented; this build is an
+independent implementation of the architecture the article
+describes, reconstructed in full where the article's
+presentation is abbreviated.
+
+Live demo (figures from the recorded runs, no illustrative
+numbers): https://frozen-in-flames.github.io/mps-tebd-bayesian-quantum-control/
 
 ## What it is
 
-* **Layer 1, MPS/TEBD physics core.** A matrix product state (MPS)
-  evolved by time-evolving block decimation (TEBD) under the
-  transverse-field Ising Hamiltonian `H = -J sum Z_i Z_{i+1} - h sum X_i`.
-  Two-site gates with SVD truncation, a retry path for near-singular
-  tensors, left/right environment caching for O(N) expectation values,
-  periodic left-canonicalization by QR, and diagnostics: final energy
-  and entanglement entropy across the central bipartition.
-* **Layer 2, Bayesian optimizer.** A Gaussian process regressor with an
-  RBF kernel (hyperparameters fit by marginal likelihood, implemented
-  from scratch in NumPy) and an Expected Improvement acquisition
-  function. The loop runs five phases: random initialization, GP
-  training, EI decision, TEBD execution, iteration and logging.
-* **Verification with negative controls.** Small-N results are checked
-  against exact diagonalization, the GHZ entropy equals log 2, the MPS
-  norm stays 1 over long evolutions, expectation-value cost is linear
-  in N, and the optimizer is compared against random search plus three
-  negative controls (shuffled history, constant objective, random J).
+**The simulator.** A 1D chain of N spin-1/2 sites with the
+transverse-field Ising Hamiltonian H = -J sum Z_i Z_{i+1}
+- h sum X_i. The initial state is a GHZ state. Time evolution is
+second-order Trotter TEBD on a matrix product state: two-site
+bond gates built from the exact 4x4 bond unitary (ZZ coupling
+and the transverse field on the two sites, one exact
+exponential, no inner Trotter split), applied in an
+even/odd/even sweep with half-strength end-site field gates so
+every site's field term integrates to the full step. Bond
+dimension is capped (chi) with SVD truncation.
 
-## What it is not
+**The optimizer.** A Gaussian Process (squared-exponential
+kernel, hyperparameters fit by marginal likelihood) models the
+final energy as a function of the control parameters. Each
+iteration picks the next point by Expected Improvement. Two
+things keep the reported comparison honest: the final energy is
+measured against a fixed target Hamiltonian
+H(J = J0, h = 1.0), never against the evolved Hamiltonian, and
+the random-search baseline shares the GP run's opening points,
+so the comparison is decided by the guided evaluations only.
+The v1 loop tunes the J-coupling multiplier alone; the v2 loop
+tunes (J multiplier, h) jointly with an anisotropic
+(per-dimension lengthscale) GP and measures h against the fixed
+target field as well. That second part matters: if the
+measurement field followed the tuned field, every point on the
+h axis would be a conserved quantity of its own evolution and
+the landscape would be flat by construction. Evolution time is
+a protocol setting in the config, not a tuned parameter: it is
+not a Hamiltonian coupling, and the final energy oscillates in
+it, which would reward phase matching at one instant instead of
+control quality.
 
-* Not a quantum computer program. It runs on a classical machine and
-  simulates a quantum system. No quantum speedup is claimed.
-* Not a laboratory, not a hardware interface. There is no Qiskit or
-  PennyLane integration and no execution on quantum hardware.
-* Not multi-objective and not noisy: one scalar parameter is optimized
-  against one objective, with no noise channels.
-* Not a claim about autonomy or agency. The loop optimizes one
-  parameter by a stated algorithm. That is the whole claim.
+**The noise model (v2).** Open-system evolution by quantum
+trajectories: after each Trotter step, every site independently
+takes a dephasing jump (Pauli Z) with probability p_dephase and
+a depolarizing jump (a uniformly chosen Pauli X, Y, or Z) with
+total probability p_depolarize. Averaged over trajectories,
+this is exactly the Pauli channel evolution of the density
+matrix, which is how it is verified: at N = 6 the trajectory
+average is checked against an exact density-matrix (Liouvillian)
+reference that applies the same Trotter unitaries and the same
+channels as superoperators. The optimizer also runs on the
+noisy objective (trajectory-averaged final energy).
 
-## The objective, stated precisely
+**The Qiskit backend (v2, optional).** The same evolution as a
+circuit: GHZ preparation, then the exact 4x4 bond unitaries of
+the TEBD sweep as UnitaryGates, MPS site i on Qiskit qubit
+n-1-i so the ordering matches the classical code. It runs on
+the local Aer statevector simulator and is verified against
+both the TEBD and exact diagonalization. The hardware path is
+also in code: Z-basis and X-basis measurement circuits, a
+counts-based energy estimator, least-busy backend selection,
+and submission through the IBM Quantum runtime, with the token
+read from the IBM_QUANTUM_TOKEN environment variable. No
+hardware job has been submitted from this build; the path is
+submission-ready and runs when a token is provided (see
+configs/hardware_job.json and scripts/run_hardware_job.py).
+Qiskit is an optional extra; the core package is NumPy-only.
 
-The state starts as a GHZ state and evolves under `H(J)` where
-`J = m * J0` and `m` is the multiplier being tuned. The reported
-final energy is measured against the FIXED target Hamiltonian
-`H(J0)`, not against the evolution Hamiltonian. This matters: the
-energy of a state evolved under its own Hamiltonian is conserved, so
-measuring against the evolution Hamiltonian would make the objective
-exactly linear in `m` and the optimization degenerate. Measuring
-against the fixed target is the standard quantum-control setup and
-gives a genuinely varying landscape with an interior minimum
-(near `m = 2.0` for the headline parameters).
+## Measured results (recorded, reproducible)
+
+**v1 headline (unchanged, still reproducible).** N = 20,
+chi = 32, evolution time 1.0, 29-point grid over J in
+[0.2, 3.0]. Grid optimum J = 1.90, E = -21.9728; band = optimum
++ 0.005. Headline seed 3 by the rule stated before the runs:
+GP/EI reached the band in 8 evaluations, random search in 13.
+The full screen is recorded, including the seeds that did not
+pass: seed 5 also passed (GP 7, random 9), seed 6 failed
+(GP 9, random 7), seed 1 was excluded (random 6, GP 8), and
+seed 2's opening already contained a band point.
+
+**v2 multi-parameter screen.** N = 20, chi = 32, evolution
+time 1.0, 11 x 9 grid over (J multiplier, h). Grid optimum
+(J 0.76, h 0.425), E = -23.0367; band = optimum + 0.005.
+Budget 30 (6 random opening + 24 guided). Seed 1: neither
+method reached the band. Seed 2: the opening contained a band
+point and the methods tied at 4, excluded by the rule. Seed 3:
+neither reached the band. Seed 4: GP/EI reached the band in 26
+evaluations, random search never within budget. Seed 5: GP/EI
+23, random never. Headline seed 4 under the rule (the rule's
+clarification for the never-reaches case is recorded in the
+build's name sheet). Controls on the headline seed:
+shuffled-history GP best -21.9331, never reached the band;
+constant-objective max EI 0.00; random-parameter draws best
+-21.8507, mean -20.1912 over 5 draws, far above the grid
+optimum. All controls hold.
+
+**v2 noise verification.** N = 6, J multiplier 1.7, h = 1.0,
+evolution time 0.5, dephasing 0.02 and depolarizing 0.01 per
+site per step, 8192 trajectories. Trajectory-mean energy
+-4.4052 (standard error 0.0209) against the exact channel
+energy -4.3984: difference 0.0068, inside the pre-stated bar of
+0.05 with the standard error inside its bar of 0.025.
+Trajectory-averaged-state entropy 1.5283 against exact 1.5397:
+difference 0.0114, bar 0.05. All checks passed.
+
+**v2 noisy optimizer.** N = 12, chi = 24, 12 trajectories per
+evaluation, dephasing 0.01 and depolarizing 0.005 per site per
+step. GP/EI best -11.1286, random best -10.7582,
+shuffled-history best -10.2726, constant-objective max EI
+2.65e-38, random-J mean -9.4008 over 5 draws. Recorded plainly:
+the shared opening already contained a point inside the band,
+so all three searches show 4 evaluations to band and the
+to-band comparison is uninformative for this run; no to-band
+win is claimed. The run shows the optimizer working end to end
+on the noisy objective, GP/EI finding the lowest
+trajectory-averaged energy of the three searches, and the
+shuffled control not beating the true GP result.
+
+**v2 Aer verification.** N = 8, chi = 32, evolution time 1.0.
+At (J 1.9, h 1.0): Aer -8.528940 against TEBD -8.528794,
+difference 0.000145 (bar 0.005); Aer against exact
+diagonalization 0.001312 (bar 0.01). At (J 1.3, h 0.7): Aer
+-7.454359 against TEBD -7.454443, difference 0.000084; Aer
+against exact 0.000443. All checks passed.
+
+**Negative controls, and why they exist.** A shuffled-history
+control (the recorded energies deranged across parameters
+before GP training, so every energy is paired with a different
+parameter value) exists because a plain permutation once left
+the best energy on its true parameter by chance and let the
+control appear to win; the derangement removes that failure
+mode by construction. The constant-objective control checks
+that Expected Improvement collapses to zero when the objective
+carries no information. The random-parameter control checks
+that blind draws do not reach the energies the loop reports.
+
+**Cross-checks.** At small N the TEBD agrees with exact
+diagonalization to Trotter error, the exact and MPS energy
+evaluators agree to machine precision on identical states, and
+the zero-noise trajectory path reproduces the noiseless energy
+exactly. Tests: 37 pass under the core install; the 4 Qiskit
+backend tests are part of that count, skip when the extra is
+not installed, and pass when it is.
+
+## Claims and proofs
+
+Following the patent-office structure: what the system asserts,
+what follows, how it is implemented, and the evidence.
+
+- Claim: the loop tunes a parameter vector (J multiplier and
+  h) against a fixed target Hamiltonian. Proof: the recorded
+  screen above and results/headline2d_run.json, controls
+  included.
+- Claim: the physics core runs open-system noise and the
+  optimizer optimizes the trajectory-averaged energy. Proof:
+  the 8192-trajectory verification against the exact
+  density-matrix reference (results/noise_verification.json)
+  and the noisy optimizer run (results/noisy_run.json),
+  including its uninformative to-band comparison, recorded as
+  measured.
+- Claim: the evolution is portable to the gate-based stack.
+  Proof: Aer agreement at the two stated points
+  (results/aer_verification.json) and the counts-based energy
+  estimator checked on Aer shots.
+- Claim: the controller is self-optimizing in the implemented
+  sense: it runs its stated algorithm unsupervised within its
+  budget, observing, fitting, selecting, executing, and
+  iterating with no human choice inside the loop. Proof: the
+  recorded runs, in which every evaluation, its phase, and its
+  acquisition value are logged. No agency or goal formation is
+  claimed; the system optimizes the objective it is given.
+- Claim: hardware execution. UNPROVEN. The submission path is
+  implemented and the estimator is proven on simulator counts,
+  but no hardware job has been submitted and no hardware result
+  exists. The claim becomes proven only when a recorded
+  hardware run exists.
+
+## What this is not
+
+Not a quantum computer program: it runs on a classical machine
+and simulates a quantum system, and no quantum speedup is
+claimed. Not multi-objective: the optimizer minimizes final
+energy only, and entanglement entropy is reported as a
+diagnostic of the evolved state, not optimized. Not a second
+backend family: Qiskit is the one backend that ships. No
+hardware execution has happened (see the unproven claim
+above).
+
+## Layout
+
+- `mps_tebd_bayesian_quantum_control/mps.py`: MPS state, GHZ
+  and product states, SVD truncation, entanglement entropy.
+- `mps_tebd_bayesian_quantum_control/tebd.py`: second-order
+  Trotter TEBD evolution and energy evaluation.
+- `mps_tebd_bayesian_quantum_control/exact.py`: exact
+  diagonalization reference, plus the exact density-matrix
+  channel evolution used as the noise reference.
+- `mps_tebd_bayesian_quantum_control/gp.py`: the Gaussian
+  Process (1D and ND) and Expected Improvement.
+- `mps_tebd_bayesian_quantum_control/optimizer.py`: the
+  1-parameter loop and random baseline (v1 behavior unchanged).
+- `mps_tebd_bayesian_quantum_control/optimizer2d.py`: the
+  multi-parameter loop and baseline (v2).
+- `mps_tebd_bayesian_quantum_control/noise.py`: quantum
+  trajectories with Pauli jump channels (v2).
+- `mps_tebd_bayesian_quantum_control/qiskit_backend.py`:
+  optional Qiskit backend, Aer plus the IBM Quantum submission
+  path (v2).
+- `configs/`: headline.json (v1), headline2d.json, noisy.json,
+  hardware_job.json.
+- `results/`: the recorded runs (headline_run.json,
+  seed_screen.json, headline2d_run.json, seed_screen_2d.json,
+  noisy_run.json, noise_verification.json,
+  aer_verification.json).
+- `scripts/`: the demo page generator, the recorded
+  verification scripts, and the ready hardware job runner.
+- `docs/`: the demo page source (generated by
+  scripts/make_demo.py).
 
 ## Install and run
 
-Requires Python 3.10+ and NumPy only. No other runtime dependency.
+Core (NumPy only):
 
-```sh
-pip install numpy
-python -m mps_tebd_bayesian_quantum_control run \
-    --config configs/headline.json --out results/headline_run.json
+```
+pip install .
+python -m unittest discover -s tests
 ```
 
-The headline run uses N = 20, bond dimension 32, evolution time 1.0,
-time step 0.05, transverse field h = 1.0, J multiplier bounds
-[0.2, 3.0], and a budget of 25 evaluations (5 random, 20 EI-guided).
-It also runs the grid reference, the random-search baseline, and the
-negative controls, and writes every number to the output JSON.
+Recorded runs:
 
-## Baseline, band, and seed
-
-The random-search baseline shares the GP run's 5-point random opening,
-so differences in evaluations-to-band come from EI guidance, not from
-one method drawing a luckier opening set. With independent openings
-the first-hit comparison is dominated by opening-draw luck; the
-screen that showed this is recorded in `results/seed_screen.json`
-(N=10, seeds 0-9, independent baselines) and reproducible with
-`scripts/seed_screen.py`.
-
-The band is the grid optimum plus 0.005, a few times the TEBD
-numerical error at the headline time step, so reaching it is guidance
-rather than luck: the optimum region is a few percent of the J range.
-
-The headline seed is 3, chosen by a fixed rule stated before the
-headline runs: the lowest seed whose opening contains no band point
-at N=20 and where GP/EI reaches the band in fewer evaluations than
-random search. Seed 1 was checked first and failed at N=20 (random
-search reached the band in 6 evaluations, GP in 8); seed 2's opening
-contains a band point at N=20 (J = 1.880, E = -21.9709); seed 3
-passes (GP 8, random 13). Seeds 5 and 6 were run under the same rule
-and are recorded in `results/seed_screen_n20.json`: seed 5 passes
-(GP 7, random 9); seed 6 does not (GP 9, random 7). So the headline
-is a 2-of-3 win for GP/EI under the shared opening at N=20, not a
-universal win, and the release notes say so.
-
-The N=10 screen that motivated the shared opening is recorded in
-`results/seed_screen.json` (independent baselines, band 0.02, seeds
-0-9): GP reached the band first on 6 seeds, random search on 3, tied
-on 1. Two of GP's six (seeds 0 and 7) came from a band point already
-in the opening, which is why the headline baseline shares the
-opening instead of drawing its own.
-
-The shuffled-history control uses a derangement, not a plain
-shuffle. A plain permutation of a 5-point history leaves the best
-energy on its true J with probability 1/5, and on the first seed-3
-run that is exactly what happened: the shuffled GP kept the best
-energy on its true J and reached the band in 6 evaluations, beating
-both the real GP and random search. The control had not destroyed
-the information it was meant to destroy. A derangement guarantees
-every energy moves to a different J, so the shuffled history carries
-no true pairing. With the derangement in place, the seed-3 shuffled
-control never reaches the band (best -21.9605, an opening point it
-never improves on); neither do seeds 5 and 6. See REPRODUCING.md
-for the full record, including the earlier plain-shuffle number.
-
-Reproduce the recorded run and fail loudly on drift:
-
-```sh
-python -m mps_tebd_bayesian_quantum_control reproduce \
-    --config configs/headline.json --results results/headline_run.json
+```
+python -m mps_tebd_bayesian_quantum_control run --config configs/headline.json --out results/headline_run.json
+python -m mps_tebd_bayesian_quantum_control reproduce --config configs/headline.json --results results/headline_run.json
+python -m mps_tebd_bayesian_quantum_control run2d --config configs/headline2d.json --out results/headline2d_run.json
+python -m mps_tebd_bayesian_quantum_control run-noise --config configs/noisy.json --out results/noisy_run.json
+python scripts/run_noise_verification.py
 ```
 
-See [REPRODUCING.md](REPRODUCING.md) for the exact expected numbers.
+Qiskit backend (optional extra):
 
-## Tests
-
-```sh
-python -m unittest discover -s tests -v
+```
+pip install ".[qiskit]"
+python scripts/run_aer_verification.py
 ```
 
-The suite checks TEBD against exact diagonalization at N = 6, 8, 10,
-GHZ entropy, norm conservation, linear scaling of expectation-value
-cost, GP/EI behavior, and the negative controls.
+Hardware (optional extra; not run by this build; the token is
+read from the environment and never stored in the repo, a
+config file, or a log):
 
-## Results
+```
+pip install ".[ibm]"
+IBM_QUANTUM_TOKEN=<token> python scripts/run_hardware_job.py
+```
 
-Recorded outputs live in `results/`. The demo page at
-`docs/index.html` (published on GitHub Pages) shows the recorded
-headline run: the GP predictive landscape with its uncertainty band,
-final energy against iteration with the random-search baseline, and
-the entanglement entropy trace. Every figure states its run
-parameters next to it.
-
-## Why this exists
-
-A classical MPS/TEBD simulator closed in a Bayesian optimization loop
-is the first quantum-control stack in this catalog built from the
-article's own architecture, and the verification (exact-diagonalization
-agreement plus negative controls) is what makes the optimizer's
-convergence claim checkable rather than asserted.
+See REPRODUCING.md for the full verification procedure.
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE).
+Apache-2.0.

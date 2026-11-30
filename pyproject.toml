@@ -4,12 +4,16 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mps-tebd-bayesian-quantum-control"
-version = "1.0.0"
-description = "MPS/TEBD simulator of a 1D transverse-field Ising chain, closed in a Gaussian Process / Expected Improvement loop that tunes the J-coupling multiplier."
+version = "2.0.0"
+description = "MPS/TEBD simulator of a 1D transverse-field Ising chain with Pauli noise channels, closed in a Gaussian Process / Expected Improvement loop that tunes a parameter vector, with an optional Qiskit backend."
 readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.10"
 dependencies = ["numpy"]
+
+[project.optional-dependencies]
+qiskit = ["qiskit>=1.0", "qiskit-aer"]
+ibm = ["qiskit>=1.0", "qiskit-aer", "qiskit-ibm-runtime"]
 
 [tool.setuptools.packages.find]
 include = ["mps_tebd_bayesian_quantum_control*"]

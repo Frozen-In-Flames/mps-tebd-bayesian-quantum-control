@@ -20,6 +20,196 @@ from mps_tebd_bayesian_quantum_control.gp import GaussianProcess  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 
 
+def _load(name):
+    path = ROOT / "results" / name
+    if not path.exists():
+        return None
+    with open(path) as f:
+        return json.load(f)
+
+
+def _to_band(value):
+    return str(value) if value is not None else "never within budget"
+
+
+def build_v2_sections():
+    """HTML sections for the v2 runs, from their recorded results."""
+    parts = []
+    run2d = _load("headline2d_run.json")
+    if run2d is not None:
+        cfg = run2d["config"]
+        params2d = (
+            f"N = {cfg['n']}, bond dimension {cfg['chi_max']}, "
+            f"evolution time {cfg['total_time']}, time step {cfg['dt']}, "
+            f"parameters (J multiplier in [{cfg['bounds'][0][0]}, "
+            f"{cfg['bounds'][0][1]}], h in [{cfg['bounds'][1][0]}, "
+            f"{cfg['bounds'][1][1]}]), budget {cfg['budget']} "
+            f"({cfg['n_init']} random + {cfg['budget'] - cfg['n_init']} "
+            f"EI-guided), grid {cfg['grid_j']} x {cfg['grid_h']}, "
+            f"band = grid optimum + {cfg['band']}"
+        )
+        rows = []
+        for pair in run2d["screen"]:
+            rows.append(
+                f"<tr><td>{pair['seed']}</td>"
+                f"<td>{_to_band(pair['gp_evaluations_to_band'])}</td>"
+                f"<td>{_to_band(pair['random_evaluations_to_band'])}</td>"
+                f"<td>{'yes' if pair['opening_has_band_point'] else 'no'}</td>"
+                f"<td>{'yes' if pair['passes_rule'] else 'no'}</td></tr>"
+            )
+        opt = run2d["grid_optimum"]
+        opt_point = opt["point"]
+
+        def best_so_far(history):
+            best = np.inf
+            out = []
+            for h in history:
+                best = min(best, h["final_energy"])
+                out.append(best)
+            return out
+
+        iters = list(range(1, cfg["budget"] + 1))
+        fig = line_chart(
+            680, 380,
+            [
+                {"xs": iters, "ys": best_so_far(run2d["gp_history"]),
+                 "color": "#1f77b4", "label": "GP/EI best so far",
+                 "kind": "line"},
+                {"xs": iters, "ys": best_so_far(run2d["random_history"]),
+                 "color": "#ff7f0e", "label": "Random search best so far",
+                 "kind": "line"},
+                {"xs": iters, "ys": [opt["final_energy"]] * len(iters),
+                 "color": "#2ca02c", "label": "Grid optimum",
+                 "kind": "line", "dash": "5,4"},
+                {"xs": iters, "ys": [run2d["band_energy"]] * len(iters),
+                 "color": "#999999", "label": "Band", "kind": "line",
+                 "dash": "2,3"},
+            ],
+            "Evaluation", "Best final energy so far",
+            "Multi-parameter convergence (headline seed "
+            f"{run2d['headline_seed']})",
+            x_ticks=list(range(0, cfg["budget"] + 1, 5)),
+        )
+        parts.append(f"""
+<h2>v2: Multi-parameter optimization</h2>
+<p class="params">{params2d}</p>
+<p>The optimizer tunes two parameters, the J multiplier and the
+transverse field h, against a fixed target Hamiltonian
+H(J = {cfg['target_j_multiplier']} x J0, h = {cfg['target_h_field']}).
+Grid optimum: J multiplier {opt_point[0]:.2f}, h {opt_point[1]:.2f},
+final energy {opt['final_energy']:.4f}. Headline seed
+{run2d['headline_seed']} (rule satisfied:
+{'yes' if run2d['rule_satisfied'] else 'no'}): GP/EI reached the band
+in {_to_band(run2d['gp_evaluations_to_band'])} evaluations, random
+search in {_to_band(run2d['random_evaluations_to_band'])}.</p>
+<table>
+<tr><th>Seed</th><th>GP/EI to band</th><th>Random to band</th>
+<th>Opening has band point</th><th>Passes rule</th></tr>
+{''.join(rows)}
+</table>
+<p>Controls on the headline seed: shuffled-history GP best
+{run2d['shuffled_best_energy']:.4f} (to band:
+{_to_band(run2d['shuffled_evaluations_to_band'])}); constant-objective
+max EI {run2d['constant_objective_max_ei']:.2e}; random-parameter
+draws best {run2d['random_param_best_energy']:.4f}, mean
+{run2d['random_param_mean_energy']:.4f} over 5 draws.</p>
+<figure>{fig}
+<figcaption>Run parameters: {params2d}. Best final energy found so
+far at each evaluation for the headline seed, GP/EI against random
+search sharing the same opening.</figcaption></figure>
+""")
+
+    noise_ver = _load("noise_verification.json")
+    noisy = _load("noisy_run.json")
+    if noise_ver is not None or noisy is not None:
+        parts.append("<h2>v2: Noise channels</h2>")
+    if noise_ver is not None:
+        nv = noise_ver
+        parts.append(f"""
+<p>Verification (recorded in <code>results/noise_verification.json</code>):
+quantum trajectories against the exact density-matrix channel
+evolution at N = {nv['config']['n']}, J multiplier
+{nv['config']['j_multiplier']}, dephasing {nv['config']['p_dephase']}
+and depolarizing {nv['config']['p_depolarize']} per site per step,
+{nv['config']['n_trajectories']} trajectories. Trajectory-mean energy
+{nv['trajectory_mean_energy']:.4f} (SEM {nv['trajectory_energy_sem']:.4f})
+against exact {nv['exact_energy']:.4f}: difference
+{nv['energy_abs_diff']:.4f} (bar {nv['bars']['energy_abs_diff']}).
+Averaged-state entropy {nv['trajectory_averaged_state_entropy']:.4f}
+against exact {nv['exact_entropy']:.4f}: difference
+{nv['entropy_abs_diff']:.4f} (bar {nv['bars']['entropy_abs_diff']}).
+All checks passed: {'yes' if nv['passed'] else 'no'}.</p>
+""")
+    if noisy is not None:
+        nz = noisy
+        ncfg = nz["config"]
+        opening = nz["gp_history"][: ncfg["n_init"]]
+        opening_in_band = min(
+            h["final_energy"] for h in opening
+        ) <= nz["band_energy"]
+        band_note = (
+            " The shared opening already contained a point inside "
+            "the band, so all three searches show the same "
+            "evaluations-to-band count and the to-band comparison "
+            "is uninformative for this run; no to-band win is "
+            "claimed. GP/EI found the lowest trajectory-averaged "
+            "energy of the three searches."
+            if opening_in_band else ""
+        )
+        parts.append(f"""
+<p>Noisy optimizer run (recorded in <code>results/noisy_run.json</code>):
+the J optimization at N = {ncfg['n']} with the objective replaced by
+the trajectory-averaged final energy ({ncfg['n_trajectories']}
+trajectories per evaluation, dephasing {ncfg['p_dephase']},
+depolarizing {ncfg['p_depolarize']} per site per step). Noisy grid
+optimum {nz['grid_optimum']['final_energy']:.4f}, band
+{nz['band_energy']:.4f}. GP/EI reached the band in
+{_to_band(nz['gp_evaluations_to_band'])} evaluations, random search
+in {_to_band(nz['random_evaluations_to_band'])}.{band_note} GP/EI
+best {nz['gp_best_energy']:.4f}, random best
+{nz['random_best_energy']:.4f}. Shuffled-history GP best
+{nz['shuffled_best_energy']:.4f} (to band:
+{_to_band(nz['shuffled_evaluations_to_band'])}); constant-objective
+max EI {nz['constant_objective_max_ei']:.2e}; random-J mean
+{nz['random_j_mean_energy']:.4f} over 5 draws.</p>
+""")
+
+    aer_ver = _load("aer_verification.json")
+    if aer_ver is not None:
+        rows = []
+        for rec in aer_ver["points"]:
+            rows.append(
+                f"<tr><td>{rec['point']['j_multiplier']}</td>"
+                f"<td>{rec['point']['h_field']}</td>"
+                f"<td>{rec['aer_energy']:.4f}</td>"
+                f"<td>{rec['tebd_energy']:.4f}</td>"
+                f"<td>{rec['exact_energy']:.4f}</td>"
+                f"<td>{rec['aer_vs_tebd_abs_diff']:.2e}</td></tr>"
+            )
+        parts.append(f"""
+<h2>v2: Qiskit backend (Aer)</h2>
+<p>The same evolution built as a Qiskit circuit and run on the
+local Aer statevector simulator (recorded in
+<code>results/aer_verification.json</code>, N =
+{aer_ver['common']['n']}). Bars stated before the run: Aer against
+TEBD within {aer_ver['bars']['aer_vs_tebd']}, Aer against exact
+diagonalization within {aer_ver['bars']['aer_vs_exact']}. All checks
+passed: {'yes' if aer_ver['passed'] else 'no'}.</p>
+<table>
+<tr><th>J multiplier</th><th>h</th><th>Aer energy</th>
+<th>TEBD energy</th><th>Exact energy</th><th>|Aer - TEBD|</th></tr>
+{''.join(rows)}
+</table>
+<p>Hardware: the IBM Quantum submission path is in code
+(measurement circuits, counts-based energy estimator, least-busy
+backend selection, token read from an environment variable), with
+a ready job configuration at <code>configs/hardware_job.json</code>.
+No hardware job has been submitted and no hardware run is claimed;
+the path runs when an IBM Quantum token is provided.</p>
+""")
+    return "\n".join(parts)
+
+
 def main():
     with open(ROOT / "results" / "headline_run.json") as f:
         results = json.load(f)
@@ -113,6 +303,8 @@ def main():
     random_j_mean_text = (
         f"{random_j_mean:.4f}" if random_j_mean is not None else "not recorded"
     )
+
+    v2_html = build_v2_sections()
     html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -137,7 +329,9 @@ of a 1D transverse-field Ising spin chain, closed in a Gaussian
 Process / Expected Improvement loop that tunes the J-coupling
 multiplier to minimize the final energy of the time-evolved state.
 Every figure below comes from the recorded run in
-<code>results/headline_run.json</code>; nothing here is illustrative.</p>
+<code>results/headline_run.json</code>; nothing here is illustrative.
+The v2 sections further down come from their own recorded runs,
+named in each section.</p>
 
 <h2>Run parameters</h2>
 <p class="params">{params}</p>
@@ -179,12 +373,15 @@ grid optimum plus 0.005.</figcaption></figure>
 central bipartition of the time-evolved state at each GP/EI
 evaluation.</figcaption></figure>
 
+{v2_html}
 <h2>What this is not</h2>
 <p>Not a quantum computer program: it runs on a classical machine and
-simulates a quantum system, and no quantum speedup is claimed. Not a
-hardware interface: there is no execution on quantum hardware. One
-scalar parameter is optimized against one objective, with no noise
-channels and no multi-objective claim.</p>
+simulates a quantum system, and no quantum speedup is claimed. No
+execution on quantum hardware has happened: the Qiskit hardware
+path is submission-ready code and runs when an IBM Quantum token
+is provided. The optimizer minimizes one objective (final energy);
+entanglement entropy is a diagnostic, not a second objective, and
+there is no multi-objective claim.</p>
 
 <p>Reproduce this run: <code>python -m
 mps_tebd_bayesian_quantum_control reproduce --config configs/headline.json

@@ -1,0 +1,1 @@
+{"band":0.1,"bounds":[0.2,3.0],"budget":25,"chi_max":24,"dt":0.05,"grid_size":15,"h_field":1.0,"j0":1.0,"n":12,"n_init":5,"n_trajectories":12,"p_dephase":0.01,"p_depolarize":0.005,"seed":3,"target_j_multiplier":1.0,"total_time":1.0,"trajectory_seed_base":777000,"xi":0.01}

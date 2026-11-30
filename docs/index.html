@@ -22,7 +22,9 @@ of a 1D transverse-field Ising spin chain, closed in a Gaussian
 Process / Expected Improvement loop that tunes the J-coupling
 multiplier to minimize the final energy of the time-evolved state.
 Every figure below comes from the recorded run in
-<code>results/headline_run.json</code>; nothing here is illustrative.</p>
+<code>results/headline_run.json</code>; nothing here is illustrative.
+The v2 sections further down come from their own recorded runs,
+named in each section.</p>
 
 <h2>Run parameters</h2>
 <p class="params">N = 20, bond dimension 32, evolution time 1.0, time step 0.05, h = 1.0, J multiplier bounds [0.2, 3.0], budget 25 evaluations (5 random + 20 EI-guided), seed 3</p>
@@ -201,12 +203,133 @@ grid optimum plus 0.005.</figcaption></figure>
 central bipartition of the time-evolved state at each GP/EI
 evaluation.</figcaption></figure>
 
+
+<h2>v2: Multi-parameter optimization</h2>
+<p class="params">N = 20, bond dimension 32, evolution time 1.0, time step 0.05, parameters (J multiplier in [0.2, 3.0], h in [0.2, 2.0]), budget 30 (6 random + 24 EI-guided), grid 11 x 9, band = grid optimum + 0.005</p>
+<p>The optimizer tunes two parameters, the J multiplier and the
+transverse field h, against a fixed target Hamiltonian
+H(J = 1.0 x J0, h = 1.0).
+Grid optimum: J multiplier 0.76, h 0.43,
+final energy -23.0367. Headline seed
+4 (rule satisfied:
+yes): GP/EI reached the band
+in 26 evaluations, random
+search in never within budget.</p>
+<table>
+<tr><th>Seed</th><th>GP/EI to band</th><th>Random to band</th>
+<th>Opening has band point</th><th>Passes rule</th></tr>
+<tr><td>1</td><td>never within budget</td><td>never within budget</td><td>no</td><td>no</td></tr><tr><td>2</td><td>4</td><td>4</td><td>yes</td><td>no</td></tr><tr><td>3</td><td>never within budget</td><td>never within budget</td><td>no</td><td>no</td></tr><tr><td>4</td><td>26</td><td>never within budget</td><td>no</td><td>yes</td></tr><tr><td>5</td><td>23</td><td>never within budget</td><td>no</td><td>yes</td></tr>
+</table>
+<p>Controls on the headline seed: shuffled-history GP best
+-21.9331 (to band:
+never within budget); constant-objective
+max EI 0.00e+00; random-parameter
+draws best -21.8507, mean
+-20.1912 over 5 draws.</p>
+<figure><svg xmlns="http://www.w3.org/2000/svg" width="680" height="380" viewBox="0 0 680 380" role="img">
+<rect x="0" y="0" width="680" height="380" fill="#ffffff"/>
+<text x="340.0" y="20" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="bold" fill="#222">Multi-parameter convergence (headline seed 4)</text>
+<line x1="64" y1="261.8" x2="664" y2="261.8" stroke="#e0e0e0" stroke-width="1"/>
+<text x="58" y="265.8" text-anchor="end" font-family="sans-serif" font-size="11" fill="#555">-23</text>
+<line x1="64" y1="184.1" x2="664" y2="184.1" stroke="#e0e0e0" stroke-width="1"/>
+<text x="58" y="188.1" text-anchor="end" font-family="sans-serif" font-size="11" fill="#555">-22.5</text>
+<line x1="64" y1="106.4" x2="664" y2="106.4" stroke="#e0e0e0" stroke-width="1"/>
+<text x="58" y="110.4" text-anchor="end" font-family="sans-serif" font-size="11" fill="#555">-22</text>
+<line x1="55.6" y1="34" x2="55.6" y2="336" stroke="#e0e0e0" stroke-width="1"/>
+<text x="55.6" y="352" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#555">0</text>
+<line x1="155.1" y1="34" x2="155.1" y2="336" stroke="#e0e0e0" stroke-width="1"/>
+<text x="155.1" y="352" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#555">5</text>
+<line x1="254.6" y1="34" x2="254.6" y2="336" stroke="#e0e0e0" stroke-width="1"/>
+<text x="254.6" y="352" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#555">10</text>
+<line x1="354.1" y1="34" x2="354.1" y2="336" stroke="#e0e0e0" stroke-width="1"/>
+<text x="354.1" y="352" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#555">15</text>
+<line x1="453.5" y1="34" x2="453.5" y2="336" stroke="#e0e0e0" stroke-width="1"/>
+<text x="453.5" y="352" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#555">20</text>
+<line x1="553.0" y1="34" x2="553.0" y2="336" stroke="#e0e0e0" stroke-width="1"/>
+<text x="553.0" y="352" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#555">25</text>
+<line x1="652.5" y1="34" x2="652.5" y2="336" stroke="#e0e0e0" stroke-width="1"/>
+<text x="652.5" y="352" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#555">30</text>
+<text x="340.0" y="374" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#333">Evaluation</text>
+<text x="14" y="190.0" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#333" transform="rotate(-90 14 190.0)">Best final energy so far</text>
+<polyline points="75.5,54.8 95.4,54.8 115.3,93.7 135.2,93.7 155.1,93.7 175.0,93.7 194.9,109.4 214.8,109.4 234.7,109.4 254.6,109.4 274.5,109.4 294.4,109.4 314.3,109.4 334.2,109.4 354.1,109.4 373.9,109.4 393.8,109.4 413.7,111.8 433.6,111.8 453.5,111.8 473.4,187.8 493.3,187.8 513.2,220.4 533.1,220.4 553.0,220.4 572.9,311.7 592.8,311.7 612.7,315.2 632.6,315.2 652.5,315.2" fill="none" stroke="#1f77b4" stroke-width="2"/>
+<polyline points="75.5,54.8 95.4,54.8 115.3,93.7 135.2,93.7 155.1,93.7 175.0,93.7 194.9,93.7 214.8,93.7 234.7,93.7 254.6,93.7 274.5,93.7 294.4,93.7 314.3,93.7 334.2,93.7 354.1,93.7 373.9,93.7 393.8,93.7 413.7,93.7 433.6,93.7 453.5,99.3 473.4,99.3 493.3,99.3 513.2,99.3 533.1,99.3 553.0,99.3 572.9,99.3 592.8,99.3 612.7,99.3 632.6,99.3 652.5,99.3" fill="none" stroke="#ff7f0e" stroke-width="2"/>
+<polyline points="75.5,267.5 95.4,267.5 115.3,267.5 135.2,267.5 155.1,267.5 175.0,267.5 194.9,267.5 214.8,267.5 234.7,267.5 254.6,267.5 274.5,267.5 294.4,267.5 314.3,267.5 334.2,267.5 354.1,267.5 373.9,267.5 393.8,267.5 413.7,267.5 433.6,267.5 453.5,267.5 473.4,267.5 493.3,267.5 513.2,267.5 533.1,267.5 553.0,267.5 572.9,267.5 592.8,267.5 612.7,267.5 632.6,267.5 652.5,267.5" fill="none" stroke="#2ca02c" stroke-width="2" stroke-dasharray="5,4"/>
+<polyline points="75.5,266.7 95.4,266.7 115.3,266.7 135.2,266.7 155.1,266.7 175.0,266.7 194.9,266.7 214.8,266.7 234.7,266.7 254.6,266.7 274.5,266.7 294.4,266.7 314.3,266.7 334.2,266.7 354.1,266.7 373.9,266.7 393.8,266.7 413.7,266.7 433.6,266.7 453.5,266.7 473.4,266.7 493.3,266.7 513.2,266.7 533.1,266.7 553.0,266.7 572.9,266.7 592.8,266.7 612.7,266.7 632.6,266.7 652.5,266.7" fill="none" stroke="#999999" stroke-width="2" stroke-dasharray="2,3"/>
+<line x1="72" y1="38" x2="84" y2="38" stroke="#1f77b4" stroke-width="2"/>
+<text x="90" y="42" font-family="sans-serif" font-size="11" fill="#333">GP/EI best so far</text>
+<line x1="72" y1="54" x2="84" y2="54" stroke="#ff7f0e" stroke-width="2"/>
+<text x="90" y="58" font-family="sans-serif" font-size="11" fill="#333">Random search best so far</text>
+<line x1="72" y1="70" x2="84" y2="70" stroke="#2ca02c" stroke-width="2"/>
+<text x="90" y="74" font-family="sans-serif" font-size="11" fill="#333">Grid optimum</text>
+<line x1="72" y1="86" x2="84" y2="86" stroke="#999999" stroke-width="2"/>
+<text x="90" y="90" font-family="sans-serif" font-size="11" fill="#333">Band</text>
+</svg>
+<figcaption>Run parameters: N = 20, bond dimension 32, evolution time 1.0, time step 0.05, parameters (J multiplier in [0.2, 3.0], h in [0.2, 2.0]), budget 30 (6 random + 24 EI-guided), grid 11 x 9, band = grid optimum + 0.005. Best final energy found so
+far at each evaluation for the headline seed, GP/EI against random
+search sharing the same opening.</figcaption></figure>
+
+<h2>v2: Noise channels</h2>
+
+<p>Verification (recorded in <code>results/noise_verification.json</code>):
+quantum trajectories against the exact density-matrix channel
+evolution at N = 6, J multiplier
+1.7, dephasing 0.02
+and depolarizing 0.01 per site per step,
+8192 trajectories. Trajectory-mean energy
+-4.4052 (SEM 0.0209)
+against exact -4.3984: difference
+0.0068 (bar 0.05).
+Averaged-state entropy 1.5283
+against exact 1.5397: difference
+0.0114 (bar 0.05).
+All checks passed: yes.</p>
+
+
+<p>Noisy optimizer run (recorded in <code>results/noisy_run.json</code>):
+the J optimization at N = 12 with the objective replaced by
+the trajectory-averaged final energy (12
+trajectories per evaluation, dephasing 0.01,
+depolarizing 0.005 per site per step). Noisy grid
+optimum -10.2763, band
+-10.1763. GP/EI reached the band in
+4 evaluations, random search
+in 4. The shared opening already contained a point inside the band, so all three searches show the same evaluations-to-band count and the to-band comparison is uninformative for this run; no to-band win is claimed. GP/EI found the lowest trajectory-averaged energy of the three searches. GP/EI
+best -11.1286, random best
+-10.7582. Shuffled-history GP best
+-10.2726 (to band:
+4); constant-objective
+max EI 2.65e-38; random-J mean
+-9.4008 over 5 draws.</p>
+
+
+<h2>v2: Qiskit backend (Aer)</h2>
+<p>The same evolution built as a Qiskit circuit and run on the
+local Aer statevector simulator (recorded in
+<code>results/aer_verification.json</code>, N =
+8). Bars stated before the run: Aer against
+TEBD within 0.005, Aer against exact
+diagonalization within 0.01. All checks
+passed: yes.</p>
+<table>
+<tr><th>J multiplier</th><th>h</th><th>Aer energy</th>
+<th>TEBD energy</th><th>Exact energy</th><th>|Aer - TEBD|</th></tr>
+<tr><td>1.9</td><td>1.0</td><td>-8.5289</td><td>-8.5288</td><td>-8.5276</td><td>1.45e-04</td></tr><tr><td>1.3</td><td>0.7</td><td>-7.4544</td><td>-7.4544</td><td>-7.4539</td><td>8.45e-05</td></tr>
+</table>
+<p>Hardware: the IBM Quantum submission path is in code
+(measurement circuits, counts-based energy estimator, least-busy
+backend selection, token read from an environment variable), with
+a ready job configuration at <code>configs/hardware_job.json</code>.
+No hardware job has been submitted and no hardware run is claimed;
+the path runs when an IBM Quantum token is provided.</p>
+
 <h2>What this is not</h2>
 <p>Not a quantum computer program: it runs on a classical machine and
-simulates a quantum system, and no quantum speedup is claimed. Not a
-hardware interface: there is no execution on quantum hardware. One
-scalar parameter is optimized against one objective, with no noise
-channels and no multi-objective claim.</p>
+simulates a quantum system, and no quantum speedup is claimed. No
+execution on quantum hardware has happened: the Qiskit hardware
+path is submission-ready code and runs when an IBM Quantum token
+is provided. The optimizer minimizes one objective (final energy);
+entanglement entropy is a diagnostic, not a second objective, and
+there is no multi-objective claim.</p>
 
 <p>Reproduce this run: <code>python -m
 mps_tebd_bayesian_quantum_control reproduce --config configs/headline.json
