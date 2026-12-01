@@ -22,7 +22,10 @@ J-upper corner strip of the h faces removed from the
 acquisition candidate set) is covered by mask tests, by
 replays on the recorded histories whose Amendment 4/5
 winner was the trap corner itself, and by a full-run
-exclusion test.
+exclusion test. Amendment 7 (ladder step 2: the retry
+reserve grows to 2 and the cap to 11 evaluations and
+4.51 RUs) is covered by scripted two-retry and
+beyond-reserve tests.
 """
 
 import copy
@@ -289,23 +292,24 @@ class TestAmendment2Replication(unittest.TestCase):
 
     def test_budget_constants_hold_the_approved_cap(self):
         # Amendment 5 trims the loop phase to 6 and holds 1
-        # evaluation in the retry reserve; the totals the
-        # cap governs are unchanged.
+        # evaluation in the retry reserve; Amendment 7
+        # (ladder step 2) raises the reserve to 2 and the
+        # cap to 11 evaluations and 4.51 RUs.
         self.assertEqual(hl.LOOP_BUDGET, 6)
         self.assertEqual(hl.N_REPLICATION, 2)
-        self.assertEqual(hl.N_RETRY_RESERVE, 1)
-        self.assertEqual(hl.TOTAL_EVALUATIONS, 10)
-        self.assertEqual(hl.RU_BUDGET, 4.1)
-        # Ten evaluations at the v2.1 campaign's measured
+        self.assertEqual(hl.N_RETRY_RESERVE, 2)
+        self.assertEqual(hl.TOTAL_EVALUATIONS, 11)
+        self.assertEqual(hl.RU_BUDGET, 4.51)
+        # Eleven evaluations at the v2.1 campaign's measured
         # 0.41 RUs land exactly on the cap once the total is
         # rounded to the measured figure's own precision.
-        self.assertEqual(round(10 * 0.41, 6), hl.RU_BUDGET)
+        self.assertEqual(round(11 * 0.41, 6), hl.RU_BUDGET)
         record = hl.new_record("test")
         self.assertEqual(record["loop_budget"], 6)
         self.assertEqual(record["replication_count"], 2)
-        self.assertEqual(record["retry_reserve"], 1)
-        self.assertEqual(record["total_evaluations"], 10)
-        self.assertEqual(record["ru_budget"], 4.1)
+        self.assertEqual(record["retry_reserve"], 2)
+        self.assertEqual(record["total_evaluations"], 11)
+        self.assertEqual(record["ru_budget"], 4.51)
 
     def test_replication_targets_are_the_top_two_loop_points(self):
         record, _ = self.run_full()
@@ -370,10 +374,10 @@ class TestAmendment3Sampling(unittest.TestCase):
         self.assertEqual(hl.N_OPENING, 3)
         self.assertEqual(hl.LOOP_BUDGET, 6)
         self.assertEqual(hl.N_REPLICATION, 2)
-        self.assertEqual(hl.TOTAL_EVALUATIONS, 10)
-        self.assertEqual(hl.RU_BUDGET, 4.1)
+        self.assertEqual(hl.TOTAL_EVALUATIONS, 11)
+        self.assertEqual(hl.RU_BUDGET, 4.51)
         record = hl.new_record("test")
-        self.assertEqual(record["sampling_design"]["amendment"], 6)
+        self.assertEqual(record["sampling_design"]["amendment"], 7)
         self.assertEqual(
             record["sampling_design"]["boundary_ei_bonus_faces"],
             "h_only",
@@ -734,7 +738,8 @@ class TestAmendment5ScreenAndRetry(unittest.TestCase):
         self.assertNotIn(failed, hl.loop_entries(record))
         state = record["retry_reserve_state"]
         self.assertTrue(state["used"])
-        self.assertEqual(state["spent_on"]["phase"], "opening")
+        self.assertEqual(state["used_count"], 1)
+        self.assertEqual(state["spent_on"][0]["phase"], "opening")
         # Scoring: bar 1 reads the evaluations as finally
         # recorded (all pass), while the RU total is as
         # measured and counts the superseded job too.
@@ -747,31 +752,43 @@ class TestAmendment5ScreenAndRetry(unittest.TestCase):
         self.assertTrue(scoring["within_ru_budget"])
 
     def test_second_precision_failure_stands(self):
-        # Call 1 fails and spends the reserve; call 4
-        # (opening 2) also draws sigma 0.30 and must stand:
-        # no second retry exists.
+        # Superseded by Amendment 7 in behavior: with a
+        # 2-retry reserve the second failure is retried
+        # too. The two-retry and beyond-reserve behavior
+        # is pinned in TestAmendment7SecondRetry below.
+        # What this test still pins under the raised cap:
+        # two scripted failures at calls 1 and 4 are both
+        # re-measured, and the run totals 11 evaluations.
         record, evaluator = self.run_scripted({1: 0.30, 4: 0.30})
-        self.assertEqual(evaluator.calls, 10)
+        self.assertEqual(evaluator.calls, 11)
         retries = [
             e for e in record["evaluations"] if e.get("is_retry")
         ]
-        self.assertEqual(len(retries), 1)
+        self.assertEqual(len(retries), 2)
         opening2 = hl.find_entry(record, "opening", 2)
-        self.assertAlmostEqual(opening2["sigma"], 0.30)
-        self.assertFalse(opening2.get("superseded_by_retry", False))
-        self.assertFalse(opening2["bar1"]["passed"])
+        self.assertTrue(opening2["is_retry"])
+        self.assertAlmostEqual(opening2["sigma"], 0.05)
         hl.score_run(record, bowl, grid=(21, 19))
-        self.assertFalse(record["scoring"]["bar1_all_passed"])
+        self.assertTrue(record["scoring"]["bar1_all_passed"])
+        self.assertAlmostEqual(
+            record["scoring"]["total_ru_usage"], 11 * 0.41
+        )
+        self.assertTrue(record["scoring"]["within_ru_budget"])
 
     def test_retry_draw_that_fails_precision_stands(self):
         # The retry itself draws sigma 0.30: it becomes the
-        # evaluation of record and is not retried again.
+        # evaluation of record and is not retried again,
+        # and it does not consume the second retry either
+        # (Amendment 7: a step is retried at most once).
         record, evaluator = self.run_scripted({1: 0.30, 2: 0.30})
         self.assertEqual(evaluator.calls, 10)
         active = hl.find_entry(record, "opening", 0)
         self.assertTrue(active["is_retry"])
         self.assertAlmostEqual(active["sigma"], 0.30)
         self.assertFalse(active.get("superseded_by_retry", False))
+        self.assertEqual(
+            record["retry_reserve_state"]["used_count"], 1
+        )
         hl.score_run(record, bowl, grid=(21, 19))
         self.assertFalse(record["scoring"]["bar1_all_passed"])
 
@@ -872,7 +889,7 @@ class TestAmendment6CornerExclusion(unittest.TestCase):
         hl.run_loop(
             FakeEvaluator(), bowl, record, save=lambda rec: None
         )
-        self.assertEqual(
+        self.assertGreaterEqual(
             record["sampling_design"]["amendment"], 6
         )
         for entry in record["evaluations"]:
@@ -892,6 +909,66 @@ class TestAmendment6CornerExclusion(unittest.TestCase):
                 ["excluded_count"],
                 0,
             )
+
+
+class TestAmendment7SecondRetry(unittest.TestCase):
+    """Amendment 7 (ladder step 2): two precision retries."""
+
+    def run_scripted(self, sigmas_by_call):
+        record = hl.new_record("test")
+        evaluator = ScriptedSigmaEvaluator(sigmas_by_call)
+        hl.run_loop(evaluator, bowl, record, save=lambda rec: None)
+        return record, evaluator
+
+    def test_two_retries_spent_on_two_steps(self):
+        # Calls 1 and 4 (openings 0 and 2) draw sigma 0.30
+        # and are each re-measured once; the reserve state
+        # lists both expenditures.
+        record, evaluator = self.run_scripted({1: 0.30, 4: 0.30})
+        self.assertEqual(evaluator.calls, 11)
+        self.assertEqual(len(record["evaluations"]), 11)
+        state = record["retry_reserve_state"]
+        self.assertEqual(state["count"], 2)
+        self.assertEqual(state["used_count"], 2)
+        self.assertTrue(state["used"])
+        self.assertEqual(
+            [(s["phase"], s["step_index"]) for s in state["spent_on"]],
+            [("opening", 0), ("opening", 2)],
+        )
+        superseded = [
+            e for e in record["evaluations"]
+            if e.get("superseded_by_retry")
+        ]
+        self.assertEqual(len(superseded), 2)
+        hl.score_run(record, bowl, grid=(21, 19))
+        scoring = record["scoring"]
+        self.assertTrue(scoring["bar1_all_passed"])
+        self.assertEqual(scoring["superseded_by_retry_count"], 2)
+        self.assertAlmostEqual(scoring["total_ru_usage"], 4.51)
+        self.assertTrue(scoring["within_ru_budget"])
+
+    def test_failure_beyond_the_reserve_stands(self):
+        # Three scripted precision failures: calls 1 and 4
+        # spend the two retries; the third failing draw
+        # (call 7, an EI step) has no reserve left and
+        # stands as the evaluation of record.
+        record, evaluator = self.run_scripted(
+            {1: 0.30, 4: 0.30, 7: 0.30}
+        )
+        self.assertEqual(evaluator.calls, 11)
+        retries = [
+            e for e in record["evaluations"] if e.get("is_retry")
+        ]
+        self.assertEqual(len(retries), 2)
+        failing = [
+            e for e in record["evaluations"]
+            if not e["bar1"]["passed"]
+            and not e.get("superseded_by_retry")
+        ]
+        self.assertEqual(len(failing), 1)
+        self.assertAlmostEqual(failing[0]["sigma"], 0.30)
+        hl.score_run(record, bowl, grid=(21, 19))
+        self.assertFalse(record["scoring"]["bar1_all_passed"])
 
 
 class TestRecommendationRule(unittest.TestCase):

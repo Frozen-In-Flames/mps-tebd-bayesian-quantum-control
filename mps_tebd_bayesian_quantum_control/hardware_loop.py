@@ -173,14 +173,33 @@ evaluated at all. Bars, budget, evaluator, openings,
 screen, retry reserve, recommendation rule, and
 replication round are unchanged.
 
+Amendment 7 (design sheet, Nov 30, 2026, ladder step 2
+of Aries's ordered fallback authorization of 23:43 CST,
+after the Amendment 6 gate failed on Set A bar 1 alone):
+the corner exclusion closed the J-upper failure class,
+but Set A seed 1 spent the single retry on the low-|E|
+corner (0.2, 1.0), whose precision limit sits below the
+noise floor and which no retry can rescue, leaving a
+second, ordinary precision-only miss at (0.9, 0.1) with
+no reserve to re-measure it. The cap therefore rises,
+as the ladder's second step authorized: the retry
+reserve grows from 1 to 2 retries under the identical
+rule (the next precision-failing loop or replication
+draw, a step retried at most once, the confirmation
+never retried), and the budget becomes at most 11
+evaluations and at most 4.51 RUs. The record's
+retry_reserve_state now lists each expenditure. Bars 1
+and 2, the evaluator, the openings, the screen, and the
+corner exclusion are unchanged.
+
 Bars, stated in the design sheet before any run: bar 1,
 per evaluation,
 |E_mit - E_exact(point)| <= max(3 sigma, 0.05 |E_exact|)
 with sigma <= 0.05 |E_exact|; bar 2, the exact energy at
 the recommended point within 0.15 of the dense-grid exact
 optimum over the same bounds; budget (as revised by
-Amendment 2), at most 10 evaluations total and at most
-4.1 RUs.
+Amendment 2 and raised by Amendment 7), at most 11
+evaluations total and at most 4.51 RUs.
 
 The driver is evaluator-agnostic: the caller injects
 evaluate(point) -> {"energy", "sigma", ...} (extras are
@@ -206,7 +225,7 @@ OPENING_FRACTIONS = ((0.25, 0.25), (0.50, 1.00), (0.75, 1.00))
 BOUNDARY_EI_BONUS = 0.5
 BOUNDARY_GRID_PER_DIM = 81
 N_REPLICATION = 2
-N_RETRY_RESERVE = 1
+N_RETRY_RESERVE = 2
 TOTAL_EVALUATIONS = (
     LOOP_BUDGET + N_REPLICATION + 1 + N_RETRY_RESERVE
 )
@@ -214,7 +233,7 @@ PRECISION_FRACTION = 0.05
 PRECISION_NOISE_FLOOR = 0.13
 CORNER_TRAP_J_MIN = 2.6
 BAR2_TOLERANCE = 0.15
-RU_BUDGET = 4.1
+RU_BUDGET = 4.51
 XI = 0.01
 GRID_PER_DIM = 41
 SCORING_GRID = (41, 37)
@@ -584,7 +603,7 @@ def new_record(mode):
         "total_evaluations": TOTAL_EVALUATIONS,
         "ru_budget": RU_BUDGET,
         "sampling_design": {
-            "amendment": 6,
+            "amendment": 7,
             "opening_points": [
                 [float(v) for v in p] for p in opening_points()
             ],
@@ -605,7 +624,8 @@ def new_record(mode):
         "retry_reserve_state": {
             "count": N_RETRY_RESERVE,
             "used": False,
-            "spent_on": None,
+            "used_count": 0,
+            "spent_on": [],
         },
         "evaluations": [],
     }
@@ -821,6 +841,12 @@ def run_loop(evaluate, exact_energy, record, save=None,
     corner exclusion (corner_trap_mask): a trap point is
     never proposed, so it can never be evaluated,
     replicated, or recommended.
+
+    Amendment 7: the retry reserve holds 2 retries under
+    the Amendment 5 rule (a step is retried at most once;
+    a retry draw that itself fails stands and does not
+    consume the second retry), and the record's
+    retry_reserve_state lists each expenditure.
     """
     if budget < N_OPENING:
         raise ValueError("budget must cover the opening points")
@@ -832,9 +858,9 @@ def run_loop(evaluate, exact_energy, record, save=None,
         history_energies.append(entry["mitigated_energy"])
         history_sigmas.append(entry["sigma"])
 
-    def reserve_used():
-        return any(
-            e.get("is_retry") for e in record["evaluations"]
+    def retries_spent():
+        return sum(
+            1 for e in record["evaluations"] if e.get("is_retry")
         )
 
     def run_with_retry(phase, step_index, point, ei, extra=None):
@@ -846,7 +872,10 @@ def run_loop(evaluate, exact_energy, record, save=None,
             return entry
         marked = bool(entry.get("superseded_by_retry"))
         if not marked:
-            if reserve_used() or not precision_failure(entry, mode):
+            if (
+                retries_spent() >= N_RETRY_RESERVE
+                or not precision_failure(entry, mode)
+            ):
                 return entry
             entry["superseded_by_retry"] = True
             if save is not None:
@@ -866,15 +895,21 @@ def run_loop(evaluate, exact_energy, record, save=None,
             },
             force_new=True,
         )
+        spent_on = [
+            {
+                "phase": e["retry_of"]["phase"],
+                "step_index": e["retry_of"]["step_index"],
+                "point": [float(v) for v in e["point"]],
+                "precision_limit_basis":
+                    e["precision_limit_basis"],
+            }
+            for e in record["evaluations"] if e.get("is_retry")
+        ]
         record["retry_reserve_state"] = {
             "count": N_RETRY_RESERVE,
-            "used": True,
-            "spent_on": {
-                "phase": phase,
-                "step_index": int(step_index),
-                "point": [float(v) for v in point],
-                "precision_limit_basis": basis,
-            },
+            "used": bool(spent_on),
+            "used_count": len(spent_on),
+            "spent_on": spent_on,
         }
         if save is not None:
             save(record)

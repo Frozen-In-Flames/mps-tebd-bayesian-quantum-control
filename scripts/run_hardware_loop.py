@@ -32,12 +32,12 @@ max(3 sigma, 0.05 |E_exact|) of the exact energy at its own
 point with sigma <= 0.05 |E_exact|; bar 2, the recommended
 point's exact energy within 0.15 of the dense-grid exact
 optimum; budget (Amendment 2, loop phase trimmed by
-Amendment 5), 6 loop evaluations plus a 2-point
-replication round plus 1 confirmation plus a 1-evaluation
-precision-retry reserve, at most 10 evaluations and at
-most 4.1 RUs total. Sampling design (Amendment 3, bonus
+Amendment 5, cap raised by Amendment 7), 6 loop evaluations plus a 2-point
+replication round plus 1 confirmation plus a 2-evaluation
+precision-retry reserve, at most 11 evaluations and at
+most 4.51 RUs total. Sampling design (Amendment 3, bonus
 restricted by Amendment 4, screening and retry added by
-Amendment 5, corner trap excluded by Amendment 6): the 6 loop evaluations open with 3 fixed
+Amendment 5, corner trap excluded by Amendment 6, second retry added by Amendment 7): the 6 loop evaluations open with 3 fixed
 points, two of them on the h = 1.0 boundary, and the EI
 candidate set includes the faces of the bounds box with
 a selection bonus that applies only to the h faces
@@ -48,9 +48,9 @@ Aries's Nov 30, 2026 fallback authorization); EI proposals are
 screened for precision feasibility (a candidate whose
 0.05 x |GP posterior mean| falls below the 0.13 noise
 floor is not selected while a feasible candidate
-exists), and the first loop or replication evaluation
-whose sigma exceeds its precision limit is re-measured
-once from the reserve, the failed draw staying in the
+exists), and the first two loop or replication evaluations
+whose sigma exceeds their precision limit are each re-measured
+once from the reserve, the failed draws staying in the
 record marked superseded_by_retry. In hardware mode the
 retry trigger checks sigma against 0.05 x |mitigated
 estimate| (no exact energy exists at decision time); in
