@@ -24,8 +24,22 @@ Loop shape, per the v2.2 design sheet:
   evaluations' bootstrap sigmas as known observation noise,
   xi and grid as in the classical ND loop) until the loop
   budget of 5 evaluations is spent;
-- recommendation: the evaluated loop point with the best
-  mitigated estimate, confirmed by one repeat evaluation.
+- recommendation: the evaluated loop point with the lowest
+  GP posterior mean (Amendment 1 to the design sheet),
+  confirmed by one repeat evaluation.
+
+Amendment 1 (design sheet, after rehearsal 1): the original
+rule, argmin of the raw mitigated estimates, is a winner's
+curse estimator at sigma around 0.12: the point that drew
+the luckiest fluctuation wins, and rehearsal 1's recommended
+point scored 0.384 from the grid optimum against the 0.15
+bar while a noiseless control of the same machinery passed
+at 0.086. The recommendation is therefore the evaluated
+point whose GaussianProcessND posterior mean, fitted on all
+loop observations with their known noise variances, is
+lowest: the noise-aware estimate that pools every
+observation instead of crowning one fluctuation. The
+confirmation flow, the bars, and the budget are unchanged.
 
 Bars, stated in the design sheet before any run and applied
 here unchanged: bar 1, per evaluation,
@@ -60,6 +74,7 @@ RU_BUDGET = 3.0
 XI = 0.01
 GRID_PER_DIM = 41
 SCORING_GRID = (41, 37)
+RECOMMENDATION_RULE = "gp_posterior_mean"
 
 
 def opening_points(bounds=BOUNDS):
@@ -175,18 +190,77 @@ def find_entry(record, phase, step_index):
     return None
 
 
-def recommended_entry(record):
-    """The loop entry with the best (lowest) mitigated estimate.
+def loop_entries(record):
+    """The loop-phase entries of a record, in recorded order.
 
-    Only loop-phase entries count; the confirmation is a
-    repeat of the recommendation, not a candidate for it.
+    Only loop-phase entries count toward the recommendation;
+    the confirmation is a repeat of the recommendation, not
+    a candidate for it, and never an input to it.
     """
-    loop_entries = [
+    return [
         e for e in record["evaluations"] if e["phase"] != "confirmation"
     ]
-    if not loop_entries:
+
+
+def posterior_means(entries, bounds=BOUNDS):
+    """GP posterior mean at each entry's point.
+
+    One GaussianProcessND fit over all the entries' points,
+    mitigated estimates, and bootstrap sigmas as known
+    observation noise (noise_variances = sigma^2), the same
+    conditioning propose_next_point uses for EI. Returns the
+    posterior means aligned with the entries. Deterministic
+    in the entries.
+    """
+    xs = np.array([tuple(float(v) for v in e["point"]) for e in entries])
+    ys = np.array(
+        [float(e["mitigated_energy"]) for e in entries], dtype=float
+    )
+    noise = np.array(
+        [float(e["sigma"]) for e in entries], dtype=float
+    ) ** 2
+    gp = GaussianProcessND().fit(
+        xs, ys, bounds, noise_variances=noise
+    )
+    mu, _ = gp.predict(xs)
+    return [float(v) for v in mu]
+
+
+def recommendation_details(record, bounds=None):
+    """The recommendation under the Amendment 1 rule.
+
+    Fits the GP on the loop entries only and picks the entry
+    with the lowest posterior mean. Returns a dict with the
+    rule name, the chosen entry, its posterior mean, and the
+    posterior means of every loop entry (aligned with
+    loop_entries(record)), or None when the record holds no
+    loop entries yet.
+    """
+    if bounds is None:
+        bounds = [tuple(b) for b in record.get("bounds", BOUNDS)]
+    entries = loop_entries(record)
+    if not entries:
         return None
-    return min(loop_entries, key=lambda e: e["mitigated_energy"])
+    means = posterior_means(entries, bounds)
+    index = int(np.argmin(means))
+    return {
+        "rule": RECOMMENDATION_RULE,
+        "entry": entries[index],
+        "posterior_mean": means[index],
+        "posterior_means": means,
+    }
+
+
+def recommended_entry(record):
+    """The recommended loop entry (lowest GP posterior mean).
+
+    Amendment 1 rule; see recommendation_details. Only
+    loop-phase entries count.
+    """
+    details = recommendation_details(record)
+    if details is None:
+        return None
+    return details["entry"]
 
 
 def _run_step(record, evaluate, exact_energy, save, phase,
@@ -258,15 +332,18 @@ def run_loop(evaluate, exact_energy, record, save=None,
             record, evaluate, exact_energy, save,
             "ei_guided", step, point, ei,
         ))
-    recommended = recommended_entry(record)
+    details = recommendation_details(record, bounds=bounds)
+    recommended = details["entry"]
     confirmation = _run_step(
         record, evaluate, exact_energy, save,
         "confirmation", 0, tuple(recommended["point"]), None,
     )
     record["recommendation"] = {
+        "rule": details["rule"],
         "point": list(recommended["point"]),
         "loop_mitigated_energy": recommended["mitigated_energy"],
         "loop_sigma": recommended["sigma"],
+        "loop_posterior_mean": details["posterior_mean"],
         "confirmation_mitigated_energy":
             confirmation["mitigated_energy"],
         "confirmation_sigma": confirmation["sigma"],
@@ -301,7 +378,8 @@ def score_run(record, exact_energy, bounds=BOUNDS,
             if energy < optimum_energy:
                 optimum_energy = energy
                 optimum_point = [float(j_mult), float(h_field)]
-    recommended = recommended_entry(record)
+    details = recommendation_details(record, bounds=bounds)
+    recommended = details["entry"]
     recommended_exact = float(exact_energy(
         tuple(recommended["point"])
     ))
@@ -317,7 +395,11 @@ def score_run(record, exact_energy, bounds=BOUNDS,
         "grid_shape": [int(grid[0]), int(grid[1])],
         "grid_optimum_point": optimum_point,
         "grid_optimum_exact_energy": float(optimum_energy),
+        "recommendation_rule": details["rule"],
         "recommended_point": list(recommended["point"]),
+        "recommended_mitigated_energy":
+            float(recommended["mitigated_energy"]),
+        "recommended_posterior_mean": details["posterior_mean"],
         "recommended_exact_energy": recommended_exact,
         "bar1_all_passed": bool(all(
             e["bar1"]["passed"] for e in record["evaluations"]

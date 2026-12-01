@@ -163,14 +163,36 @@ class TestLoopBookkeeping(unittest.TestCase):
             e for e in record["evaluations"]
             if e["phase"] != "confirmation"
         ]
-        best = min(loop_entries, key=lambda e: e["mitigated_energy"])
-        self.assertEqual(
-            record["recommendation"]["point"], best["point"]
+        # The recommendation follows the Amendment 1 rule: the
+        # evaluated point with the lowest GP posterior mean,
+        # recomputed here independently with the repo GP.
+        from mps_tebd_bayesian_quantum_control.gp import (
+            GaussianProcessND,
+        )
+        xs = np.array([e["point"] for e in loop_entries])
+        ys = np.array([e["mitigated_energy"] for e in loop_entries])
+        noise = np.array([e["sigma"] for e in loop_entries]) ** 2
+        gp = GaussianProcessND().fit(
+            xs, ys, hl.BOUNDS, noise_variances=noise
+        )
+        mu, _ = gp.predict(xs)
+        best = loop_entries[int(np.argmin(mu))]
+        recommendation = record["recommendation"]
+        self.assertEqual(recommendation["rule"], "gp_posterior_mean")
+        self.assertEqual(recommendation["point"], best["point"])
+        self.assertAlmostEqual(
+            recommendation["loop_posterior_mean"], float(np.min(mu))
+        )
+        # The raw estimate of the recommended point is recorded
+        # alongside the posterior mean that selected it.
+        self.assertAlmostEqual(
+            recommendation["loop_mitigated_energy"],
+            best["mitigated_energy"],
         )
         confirmation = record["evaluations"][-1]
         self.assertEqual(confirmation["point"], best["point"])
         self.assertEqual(
-            record["recommendation"]["confirmation_mitigated_energy"],
+            recommendation["confirmation_mitigated_energy"],
             confirmation["mitigated_energy"],
         )
 
@@ -230,6 +252,78 @@ class TestLoopBookkeeping(unittest.TestCase):
                 FakeEvaluator(), bowl, hl.new_record("test"),
                 budget=1,
             )
+
+
+class TestRecommendationRule(unittest.TestCase):
+    """Amendment 1: the posterior mean, not the luckiest raw draw.
+
+    The hand-built record below is the winner's-curse shape of
+    rehearsal 1: one isolated point drew a low raw estimate
+    (-5.30) on a large sigma (0.30), while a mutually
+    consistent cluster of precise points sits slightly higher
+    in raw terms (-5.27 to -5.26 at sigma 0.05). The raw
+    argmin crowns the fluctuation; the GP posterior mean,
+    which downweights the noisy point and pools the cluster,
+    must not.
+    """
+
+    @staticmethod
+    def _entry(phase, idx, point, energy, sigma):
+        return {
+            "phase": phase,
+            "step_index": idx,
+            "point": [float(point[0]), float(point[1])],
+            "ei": None,
+            "mitigated_energy": energy,
+            "sigma": sigma,
+            "exact_energy": energy,
+            "bar1": hl.bar1_check(energy, sigma, energy),
+        }
+
+    def _record(self):
+        record = hl.new_record("test")
+        record["evaluations"] = [
+            self._entry("opening", 0, (0.9, 0.325), -5.30, 0.30),
+            self._entry("opening", 1, (2.02, 1.0), -5.27, 0.05),
+            self._entry("ei_guided", 1, (2.10, 0.95), -5.26, 0.05),
+            self._entry("ei_guided", 2, (1.95, 0.97), -5.26, 0.05),
+            self._entry("ei_guided", 3, (2.72, 0.82), -5.05, 0.05),
+        ]
+        return record
+
+    def test_posterior_pick_beats_the_lucky_raw_argmin(self):
+        record = self._record()
+        entries = hl.loop_entries(record)
+        raw_best = min(entries, key=lambda e: e["mitigated_energy"])
+        self.assertEqual(raw_best["point"], [0.9, 0.325])
+
+        details = hl.recommendation_details(record)
+        self.assertEqual(details["rule"], "gp_posterior_mean")
+        picked = details["entry"]
+        self.assertNotEqual(picked["point"], raw_best["point"])
+        self.assertEqual(picked["point"], [2.02, 1.0])
+        self.assertEqual(hl.recommended_entry(record), picked)
+
+        means = dict(zip(
+            (tuple(e["point"]) for e in entries),
+            details["posterior_means"],
+        ))
+        # The lucky point's posterior mean is pulled well above
+        # its raw draw; the cluster's pick stays near its own.
+        self.assertGreater(means[(0.9, 0.325)], -5.27)
+        self.assertLess(means[(2.02, 1.0)], means[(0.9, 0.325)])
+        self.assertAlmostEqual(
+            details["posterior_mean"], means[(2.02, 1.0)]
+        )
+
+    def test_confirmation_is_never_a_candidate(self):
+        record = self._record()
+        record["evaluations"].append(
+            self._entry("confirmation", 0, (0.5, 0.5), -9.99, 0.01)
+        )
+        details = hl.recommendation_details(record)
+        self.assertEqual(details["entry"]["point"], [2.02, 1.0])
+        self.assertEqual(len(details["posterior_means"]), 5)
 
 
 @unittest.skipUnless(HAS_QISKIT, "needs the qiskit extra")

@@ -232,29 +232,29 @@
       "phase": "confirmation",
       "step_index": 0,
       "point": [
-        2.44,
-        0.8425
+        2.3,
+        0.775
       ],
       "ei": null,
-      "mitigated_energy": -5.048811176836271,
-      "sigma": 0.12100085593692009,
-      "exact_energy": -5.071374611267483,
+      "mitigated_energy": -5.197350320024928,
+      "sigma": 0.106097337734135,
+      "exact_energy": -5.1676845899677435,
       "bar1": {
-        "bar": 0.36300256781076023,
-        "abs_error": 0.02256343443121267,
+        "bar": 0.318292013202405,
+        "abs_error": 0.029665730057184092,
         "precision_ok": true,
         "passed": true
       },
       "ru_usage": 0.41,
       "ru_usage_is_estimate": true,
-      "simulator_seed": 23724008,
-      "raw_energy_scale1": -3.27978515625,
+      "simulator_seed": 23582681,
+      "raw_energy_scale1": -3.417724609375,
       "fallbacks": 0,
-      "mean_decay_per_unit": 0.40336580109736075,
+      "mean_decay_per_unit": 0.3761020180323378,
       "witness_ghz_mean_zz_retention": {
-        "scale1": 0.94415283203125,
-        "scale2": 0.92755126953125,
-        "scale3": 0.916748046875
+        "scale1": 0.9510498046875,
+        "scale2": 0.93701171875,
+        "scale3": 0.925537109375
       },
       "witness_decay_ok": true,
       "transpiled_two_qubit_counts": {
@@ -284,17 +284,19 @@
     "n": 5
   },
   "recommendation": {
+    "rule": "gp_posterior_mean",
     "point": [
-      2.44,
-      0.8425
+      2.3,
+      0.775
     ],
-    "loop_mitigated_energy": -5.283685118144561,
-    "loop_sigma": 0.12483452907583313,
-    "confirmation_mitigated_energy": -5.048811176836271,
-    "confirmation_sigma": 0.12100085593692009,
+    "loop_mitigated_energy": -5.261285865215193,
+    "loop_sigma": 0.12539648925405394,
+    "loop_posterior_mean": -5.252417041086178,
+    "confirmation_mitigated_energy": -5.197350320024928,
+    "confirmation_sigma": 0.106097337734135,
     "confirmation_bar1": {
-      "bar": 0.36300256781076023,
-      "abs_error": 0.02256343443121267,
+      "bar": 0.318292013202405,
+      "abs_error": 0.029665730057184092,
       "precision_ok": true,
       "passed": true
     }
@@ -309,14 +311,17 @@
       1.0
     ],
     "grid_optimum_exact_energy": -5.455501932824232,
+    "recommendation_rule": "gp_posterior_mean",
     "recommended_point": [
-      2.44,
-      0.8425
+      2.3,
+      0.775
     ],
-    "recommended_exact_energy": -5.071374611267483,
+    "recommended_mitigated_energy": -5.261285865215193,
+    "recommended_posterior_mean": -5.252417041086178,
+    "recommended_exact_energy": -5.1676845899677435,
     "bar1_all_passed": true,
     "bar2": {
-      "gap": 0.38412732155674867,
+      "gap": 0.2878173428564885,
       "tolerance": 0.15,
       "passed": false
     },
