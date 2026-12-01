@@ -88,11 +88,56 @@ both the TEBD and exact diagonalization. The hardware path is
 also in code: Z-basis and X-basis measurement circuits, a
 counts-based energy estimator, least-busy backend selection,
 and submission through the IBM Quantum runtime, with the token
-read from the IBM_QUANTUM_TOKEN environment variable. No
-hardware job has been submitted from this build; the path is
-submission-ready and runs when a token is provided (see
+read from the IBM_QUANTUM_TOKEN environment variable. The path
+was submission-ready in the v2.0.0 release and has since run on
+real hardware; see the hardware run section below (and
 configs/hardware_job.json and scripts/run_hardware_job.py).
 Qiskit is an optional extra; the core package is NumPy-only.
+
+## Hardware run (Nov 30, 2026)
+
+The hardware path ran end to end on a real IBM Quantum device,
+after the v2.0.0 release, inside the account's trial window.
+
+- Job `dc71jkds2omc738iqfl0` on **ibm_marrakesh**, submitted
+  through scripts/run_hardware_job.py with
+  configs/hardware_job.json (N = 5, evolution at J multiplier
+  1.9, h = 1.0, t = 1.0, dt = 0.05; 1024 shots per basis
+  circuit; least-busy backend selection). Status: DONE, 3 s of
+  QPU time, 0.04 RUs. The run record is
+  results/hardware_run.json.
+- Measured energy of the target Hamiltonian (J = 1.0, h = 1.0)
+  from the hardware counts: **-0.6914** (bootstrap standard
+  error 0.089). The noiseless value for the identical circuit
+  is -5.4217 by exact statevector, and a noiseless Aer sampling
+  of the same circuits at the same 1024 shots gives -5.3008,
+  which validates the measurement chain (circuits, counts, bit
+  ordering, estimator) end to end.
+- The gap between the hardware number and the noiseless value
+  is device noise, stated plainly: on ibm_marrakesh the
+  circuit transpiles to depth 665 with 265 two-qubit gates,
+  and the measured energy retains about 13 percent of the
+  ideal correlation signal, consistent with roughly 0.8
+  percent effective error per two-qubit gate. The run proves
+  execution on hardware and an energy estimated from real
+  counts. It does not claim the hardware energy agrees with
+  the noiseless value at this circuit depth.
+- The run also exposed a defect in the runner: it read the
+  result counts from a register named "c", while SamplerV2
+  returns the register measure_all() created, named "meas",
+  and crashed after the job had completed. The job result was
+  recovered by job ID. Counts are now read through
+  counts_from_pub_result, which finds the counts field by
+  capability rather than by name, with regression tests.
+
+Proof from the IBM Quantum dashboard (account: Frozen In
+Flames, instance: open-instance):
+
+![Job detail for dc71jkds2omc738iqfl0 on ibm_marrakesh, status Completed](docs/images/ibm-hardware-job-detail.png)
+
+![Workloads list showing the completed job on ibm_marrakesh](docs/images/ibm-hardware-workloads.png)
+
+![Job results histogram, output for register meas, 1024 shots](docs/images/ibm-hardware-job-results.png)
 
 ## Measured results (recorded, reproducible)
 
@@ -197,11 +242,15 @@ what follows, how it is implemented, and the evidence.
   recorded runs, in which every evaluation, its phase, and its
   acquisition value are logged. No agency or goal formation is
   claimed; the system optimizes the objective it is given.
-- Claim: hardware execution. UNPROVEN. The submission path is
-  implemented and the estimator is proven on simulator counts,
-  but no hardware job has been submitted and no hardware result
-  exists. The claim becomes proven only when a recorded
-  hardware run exists.
+- Claim: hardware execution. PROVEN. Job
+  dc71jkds2omc738iqfl0 ran on ibm_marrakesh on Nov 30, 2026
+  and completed (results/hardware_run.json; dashboard
+  screenshots in the hardware run section above). The energy
+  estimated from the hardware counts is -0.6914 against a
+  noiseless -5.4217 for the identical circuit; the deviation
+  is device noise at this circuit depth (depth 665, 265
+  two-qubit gates), not agreement, and no stronger hardware
+  accuracy is claimed.
 
 ## What this is not
 
@@ -210,8 +259,10 @@ and simulates a quantum system, and no quantum speedup is
 claimed. Not multi-objective: the optimizer minimizes final
 energy only, and entanglement entropy is reported as a
 diagnostic of the evolved state, not optimized. Not a second
-backend family: Qiskit is the one backend that ships. No
-hardware execution has happened (see the unproven claim
+backend family: Qiskit is the one backend that ships. Not a
+converged hardware result: the one recorded hardware run
+proves execution, and its measured energy is dominated by
+device noise at that circuit depth (see the hardware claim
 above).
 
 ## Layout

@@ -225,6 +225,27 @@ def estimate_energy_from_counts(counts_z, counts_x, n, j_coupling,
     return float(-j_coupling * zz - h_field * x_sum)
 
 
+def counts_from_pub_result(pub_result):
+    """Counts from one SamplerV2 pub result, whatever the register name.
+
+    The result's data bin carries one BitArray field per classical
+    register, named after the register. measure_all() names it
+    "meas" under current Qiskit. The first hardware run
+    (Nov 30, 2026) exposed a runner that assumed the name "c" and
+    crashed after the job had completed. Look the field up by
+    capability instead of by name so the runner survives register
+    naming.
+    """
+    data = pub_result.data
+    for field in dir(data):
+        if field.startswith("_"):
+            continue
+        value = getattr(data, field)
+        if hasattr(value, "get_counts"):
+            return value.get_counts()
+    raise ValueError("no counts field found in pub result data")
+
+
 def submit_hardware_job(config, token=None):
     """Submit the measurement circuits to IBM Quantum hardware.
 

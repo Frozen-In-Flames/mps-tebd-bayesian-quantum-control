@@ -97,5 +97,64 @@ class TestQiskitBackend(unittest.TestCase):
                 os.environ[TOKEN_ENV_VAR] = saved
 
 
+class TestCountsFromPubResult(unittest.TestCase):
+    """Register-name regression tests for the first hardware run.
+
+    The Nov 30, 2026 run (job dc71jkds2omc738iqfl0) completed on
+    ibm_marrakesh, then the runner crashed reading the result: it
+    assumed a counts register named "c" while SamplerV2 returns
+    the register measure_all() created, named "meas". These stubs
+    need no Qiskit install, so the class runs in the core suite.
+    """
+
+    def _pub(self, **fields):
+        class BitArray:
+            def __init__(self, counts):
+                self._counts = counts
+
+            def get_counts(self):
+                return self._counts
+
+        class Data:
+            pass
+
+        class Pub:
+            pass
+
+        data = Data()
+        for name, counts in fields.items():
+            setattr(data, name, BitArray(counts))
+        pub = Pub()
+        pub.data = data
+        return pub
+
+    def test_reads_meas_register(self):
+        from mps_tebd_bayesian_quantum_control.qiskit_backend import (
+            counts_from_pub_result,
+        )
+
+        pub = self._pub(meas={"00000": 512, "11111": 512})
+        self.assertEqual(
+            counts_from_pub_result(pub), {"00000": 512, "11111": 512}
+        )
+
+    def test_reads_c_register(self):
+        from mps_tebd_bayesian_quantum_control.qiskit_backend import (
+            counts_from_pub_result,
+        )
+
+        pub = self._pub(c={"01010": 1024})
+        self.assertEqual(counts_from_pub_result(pub), {"01010": 1024})
+
+    def test_raises_without_counts_field(self):
+        from mps_tebd_bayesian_quantum_control.qiskit_backend import (
+            counts_from_pub_result,
+        )
+
+        pub = self._pub()
+        with self.assertRaises(ValueError):
+            counts_from_pub_result(pub)
+
+
 if __name__ == "__main__":
     unittest.main()

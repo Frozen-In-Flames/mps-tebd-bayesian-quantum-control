@@ -12,10 +12,12 @@ given). The token comes from the IBM_QUANTUM_TOKEN environment
 variable and is never stored in the repo, the config, or the
 output.
 
-This script is NOT run by the v2.0.0 build: no token was
-available to it, and no hardware execution is claimed in the
-release. It is the ready follow-up for when a token is provided
-through the secure route.
+First real run: Nov 30, 2026, job dc71jkds2omc738iqfl0 on
+ibm_marrakesh, recorded in results/hardware_run.json. That run
+exposed a result-parsing defect (the runner assumed a counts
+register named "c"; SamplerV2 returns "meas"), fixed by reading
+counts through counts_from_pub_result. The v2.0.0 release itself
+claimed no hardware execution; this record postdates it.
 """
 
 import argparse
@@ -26,6 +28,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from mps_tebd_bayesian_quantum_control.qiskit_backend import (  # noqa: E402
     TOKEN_ENV_VAR,
+    counts_from_pub_result,
     estimate_energy_from_counts,
 )
 
@@ -67,8 +70,8 @@ def main():
     )
     job = service.job(job_id)
     result = job.result()
-    counts_z = result[0].data.c.get_counts()
-    counts_x = result[1].data.c.get_counts()
+    counts_z = counts_from_pub_result(result[0])
+    counts_x = counts_from_pub_result(result[1])
     energy = estimate_energy_from_counts(
         counts_z, counts_x, int(config["n"]),
         config["target_j_multiplier"] * config.get("j0", 1.0),

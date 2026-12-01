@@ -319,15 +319,42 @@ passed: yes.</p>
 (measurement circuits, counts-based energy estimator, least-busy
 backend selection, token read from an environment variable), with
 a ready job configuration at <code>configs/hardware_job.json</code>.
-No hardware job has been submitted and no hardware run is claimed;
-the path runs when an IBM Quantum token is provided.</p>
+The path has run on real hardware since the v2.0.0 release; see
+the hardware run section below.</p>
+
+<h2>Hardware run (Nov 30, 2026)</h2>
+<p>Job <code>dc71jkds2omc738iqfl0</code> ran on
+<strong>ibm_marrakesh</strong> through
+<code>scripts/run_hardware_job.py</code> (N = 5, 1024 shots per
+basis circuit) and completed: 3 s of QPU time, 0.04 RUs. The run
+record is <code>results/hardware_run.json</code> in the repo.
+Measured energy of the target Hamiltonian from the hardware
+counts: <strong>-0.6914</strong> (bootstrap standard error
+0.089), against a noiseless -5.4217 for the identical circuit
+(Aer sampling of the same circuits at the same shots: -5.3008,
+which validates the measurement chain). The gap is device
+noise: the circuit transpiles to depth 665 with 265 two-qubit
+gates on ibm_marrakesh and retains about 13 percent of the
+ideal signal. The run proves execution on hardware; it does
+not claim the hardware energy agrees with the noiseless value
+at this circuit depth.</p>
+<p><img src="images/ibm-hardware-job-detail.png"
+alt="IBM Quantum job detail for dc71jkds2omc738iqfl0 on ibm_marrakesh, status Completed"
+style="max-width:100%"></p>
+<p><img src="images/ibm-hardware-workloads.png"
+alt="IBM Quantum workloads list showing the completed job on ibm_marrakesh"
+style="max-width:100%"></p>
+<p><img src="images/ibm-hardware-job-results.png"
+alt="IBM Quantum job results histogram, output for register meas, 1024 shots"
+style="max-width:100%"></p>
 
 <h2>What this is not</h2>
 <p>Not a quantum computer program: it runs on a classical machine and
-simulates a quantum system, and no quantum speedup is claimed. No
-execution on quantum hardware has happened: the Qiskit hardware
-path is submission-ready code and runs when an IBM Quantum token
-is provided. The optimizer minimizes one objective (final energy);
+simulates a quantum system, and no quantum speedup is claimed. One
+execution on quantum hardware has happened (see the hardware run
+above); it proves execution, not a converged hardware result, and
+the measured energy is dominated by device noise at that circuit
+depth. The optimizer minimizes one objective (final energy);
 entanglement entropy is a diagnostic, not a second objective, and
 there is no multi-objective claim.</p>
 
