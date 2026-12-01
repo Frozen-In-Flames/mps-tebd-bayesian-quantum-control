@@ -7,7 +7,9 @@ here. The circuit parameterization test needs the Qiskit
 extra and skips without it, following the pattern of
 test_qiskit_backend.py. The Amendment 2 shape (7 loop
 evaluations, a 2-point replication round, 1 confirmation,
-10 evaluations and 4.1 RUs total) is covered alongside the
+10 evaluations and 4.1 RUs total) and the Amendment 3
+sampling design (3 boundary-covering openings, boundary EI
+candidates, same budget) are covered alongside the
 Amendment 1 recommendation rule.
 """
 
@@ -57,18 +59,21 @@ class FakeEvaluator:
 
 
 class TestOpeningPoints(unittest.TestCase):
-    def test_quarter_points_of_default_bounds(self):
+    def test_amendment3_points_of_default_bounds(self):
         points = hl.opening_points()
-        self.assertEqual(len(points), 2)
+        self.assertEqual(len(points), 3)
         self.assertAlmostEqual(points[0][0], 0.9)
         self.assertAlmostEqual(points[0][1], 0.325)
-        self.assertAlmostEqual(points[1][0], 2.3)
-        self.assertAlmostEqual(points[1][1], 0.775)
+        self.assertAlmostEqual(points[1][0], 1.6)
+        self.assertAlmostEqual(points[1][1], 1.0)
+        self.assertAlmostEqual(points[2][0], 2.3)
+        self.assertAlmostEqual(points[2][1], 1.0)
 
-    def test_quarter_points_of_custom_bounds(self):
+    def test_amendment3_points_of_custom_bounds(self):
         points = hl.opening_points([(0.0, 4.0), (10.0, 12.0)])
         self.assertEqual(points[0], (1.0, 10.5))
-        self.assertEqual(points[1], (3.0, 11.5))
+        self.assertEqual(points[1], (2.0, 12.0))
+        self.assertEqual(points[2], (3.0, 12.0))
 
 
 class TestEvaluationParameters(unittest.TestCase):
@@ -144,9 +149,9 @@ class TestLoopBookkeeping(unittest.TestCase):
         phases = [(e["phase"], e["step_index"]) for e in entries]
         self.assertEqual(
             phases,
-            [("opening", 0), ("opening", 1), ("ei_guided", 1),
-             ("ei_guided", 2), ("ei_guided", 3), ("ei_guided", 4),
-             ("ei_guided", 5), ("replication", 0),
+            [("opening", 0), ("opening", 1), ("opening", 2),
+             ("ei_guided", 1), ("ei_guided", 2), ("ei_guided", 3),
+             ("ei_guided", 4), ("replication", 0),
              ("replication", 1), ("confirmation", 0)],
         )
         # The record is written after every evaluation, plus a
@@ -158,7 +163,7 @@ class TestLoopBookkeeping(unittest.TestCase):
             self.assertAlmostEqual(
                 entry["exact_energy"], bowl(entry["point"])
             )
-        opening = [tuple(e["point"]) for e in entries[:2]]
+        opening = [tuple(e["point"]) for e in entries[:3]]
         self.assertEqual(opening, hl.opening_points())
 
     def test_recommendation_and_confirmation(self):
@@ -337,6 +342,63 @@ class TestAmendment2Replication(unittest.TestCase):
             [e["point"] for e in hl.replication_candidates(record)],
             [e["point"] for e in hl.replication_candidates(loop_only)],
         )
+
+
+class TestAmendment3Sampling(unittest.TestCase):
+    """Amendment 3: boundary-covering sampling, same budget."""
+
+    def test_budget_shape_unchanged(self):
+        self.assertEqual(hl.N_OPENING, 3)
+        self.assertEqual(hl.LOOP_BUDGET, 7)
+        self.assertEqual(hl.N_REPLICATION, 2)
+        self.assertEqual(hl.TOTAL_EVALUATIONS, 10)
+        self.assertEqual(hl.RU_BUDGET, 4.1)
+        record = hl.new_record("test")
+        self.assertEqual(record["sampling_design"]["amendment"], 3)
+        self.assertEqual(
+            record["sampling_design"]["opening_points"],
+            [list(p) for p in hl.opening_points()],
+        )
+
+    def test_openings_cover_the_h_upper_boundary(self):
+        points = hl.opening_points()
+        on_boundary = [p for p in points if p[1] == hl.BOUNDS[1][1]]
+        # Two openings on the h = 1.0 boundary, spread in J,
+        # and one interior anchor off it.
+        self.assertEqual(len(on_boundary), 2)
+        self.assertLess(on_boundary[0][0], on_boundary[1][0])
+        self.assertEqual(len(points) - len(on_boundary), 1)
+
+    def test_boundary_candidates_sit_on_the_faces(self):
+        candidates = hl.boundary_candidates()
+        self.assertEqual(
+            len(candidates), 4 * hl.BOUNDARY_GRID_PER_DIM
+        )
+        for point in candidates:
+            on_face = any(
+                point[dim] in (lo, hi)
+                for dim, (lo, hi) in enumerate(hl.BOUNDS)
+            )
+            self.assertTrue(on_face)
+        # The h upper edge across J and both J edges are
+        # present at the finer boundary resolution.
+        self.assertIn((0.2, 1.0), candidates)
+        self.assertIn((3.0, 1.0), candidates)
+        self.assertTrue(any(
+            p[1] == 1.0 and abs(p[0] - 2.02) < 0.02
+            for p in candidates
+        ))
+
+    def test_proposal_is_deterministic_with_boundary_set(self):
+        points = hl.opening_points()
+        energies = [bowl(p) for p in points]
+        sigmas = [0.05] * len(points)
+        first = hl.propose_next_point(points, energies, sigmas)
+        second = hl.propose_next_point(points, energies, sigmas)
+        self.assertEqual(first, second)
+        for value, (lo, hi) in zip(first[0], hl.BOUNDS):
+            self.assertGreaterEqual(value, lo)
+            self.assertLessEqual(value, hi)
 
 
 class TestRecommendationRule(unittest.TestCase):

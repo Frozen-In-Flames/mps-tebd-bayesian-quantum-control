@@ -18,11 +18,14 @@ through a proposal.
 
 Loop shape, per the v2.2 design sheet as amended:
 
-- opening: the two quarter points of the bounds box in
-  normalized coordinates, (0.25, 0.25) and (0.75, 0.75);
+- opening: the three Amendment 3 opening points of the
+  bounds box in normalized coordinates, (0.25, 0.25),
+  (0.50, 1.00), and (0.75, 1.00), two of them exactly on
+  the h upper boundary;
 - then EI-guided points (GaussianProcessND with the
   evaluations' bootstrap sigmas as known observation noise,
-  xi and grid as in the classical ND loop) until the loop
+  xi and grid as in the classical ND loop, plus the
+  Amendment 3 boundary-aware candidate set) until the loop
   budget of 7 evaluations is spent;
 - replication round (Amendment 2): the distinct loop
   points are ranked by GP posterior mean under a fit on the
@@ -62,6 +65,28 @@ Total: 7 loop + 2 replication + 1 confirmation = 10
 evaluations, 4.10 RUs estimated. Bars 1 and 2 are
 unchanged.
 
+Amendment 3 (design sheet, Nov 30, 2026, after the
+Amendment 2 rehearsal gate failed): the identification
+failure is fixed (the recommended point was the best
+evaluated point in all five Amendment 2 seeds); the
+binding failure is coverage. The exact optimum sits at
+(2.02, 1.0), on the h = 1.0 boundary, and in the three
+failing seeds EI never sampled within 0.15 of it. Only
+the sampling design changes, inside the same 10
+evaluations and 4.1 RUs: the opening grows from the 2
+interior quarter points to 3 points, two of them on the
+h = 1.0 boundary spread across J, and the EI candidate
+set gains the faces of the bounds box with a selection
+bonus (see propose_next_point). The evaluator is
+untouched: a targeted shot boost for low-|E| points was
+considered for the bar 1 precision clause and not
+applied, because the frozen evaluator's shot count is a
+campaign constant; the 0.41 RUs per evaluation is the
+measured cost at that shot count, and 10 evaluations
+already total exactly the 4.1 RU cap, so a boost would
+break the cap the amendment must hold (design sheet,
+Amendment 3, item (c)).
+
 Bars, stated in the design sheet before any run: bar 1,
 per evaluation,
 |E_mit - E_exact(point)| <= max(3 sigma, 0.05 |E_exact|)
@@ -83,14 +108,17 @@ resume after an interruption without re-spending QPU time.
 
 import numpy as np
 
-from .gp import GaussianProcessND
+from .gp import GaussianProcessND, expected_improvement
 
 BOUNDS = [(0.2, 3.0), (0.1, 1.0)]
 J0 = 1.0
 TARGET_J_MULTIPLIER = 1.0
 TARGET_H_FIELD = 1.0
 LOOP_BUDGET = 7
-N_OPENING = 2
+N_OPENING = 3
+OPENING_FRACTIONS = ((0.25, 0.25), (0.50, 1.00), (0.75, 1.00))
+BOUNDARY_EI_BONUS = 0.5
+BOUNDARY_GRID_PER_DIM = 81
 N_REPLICATION = 2
 TOTAL_EVALUATIONS = LOOP_BUDGET + N_REPLICATION + 1
 BAR2_TOLERANCE = 0.15
@@ -102,18 +130,49 @@ RECOMMENDATION_RULE = "gp_posterior_mean"
 
 
 def opening_points(bounds=BOUNDS):
-    """The bounds' quarter points in normalized coordinates.
+    """The Amendment 3 boundary-covering opening points.
 
-    Returns [(lo + 0.25 (hi - lo)), (lo + 0.75 (hi - lo))]
-    componentwise: a space-filling opening pair, deterministic
-    by construction rather than drawn from a seed.
+    OPENING_FRACTIONS in normalized coordinates: (0.25,
+    0.25), (0.50, 1.00), (0.75, 1.00). On the default bounds
+    that is (0.9, 0.325), (1.6, 1.0), (2.3, 1.0): two points
+    exactly on the h upper boundary, spread across J, plus
+    one interior anchor, so the GP starts with evidence
+    along the boundary where the Amendment 2 record showed
+    the optimum lives. Deterministic by construction rather
+    than drawn from a seed.
     """
-    points = []
-    for frac in (0.25, 0.75):
-        points.append(tuple(
-            float(lo + frac * (hi - lo)) for lo, hi in bounds
-        ))
-    return points
+    return [
+        tuple(
+            float(lo + frac * (hi - lo))
+            for frac, (lo, hi) in zip(fractions, bounds)
+        )
+        for fractions in OPENING_FRACTIONS
+    ]
+
+
+def boundary_candidates(bounds=BOUNDS,
+                        grid_per_dim=BOUNDARY_GRID_PER_DIM):
+    """The faces of the bounds box as EI candidates.
+
+    Every point has at least one coordinate exactly on a
+    bound: for each dimension and each side, the face is
+    sampled at grid_per_dim points along the free
+    coordinates (corners appear once per adjoining face).
+    On the default bounds this includes the h = 1.0 edge
+    across J and both J edges across h, at finer resolution
+    than the interior EI grid.
+    """
+    candidates = []
+    for dim, (lo, hi) in enumerate(bounds):
+        for side in (lo, hi):
+            for value in np.linspace(
+                bounds[1 - dim][0], bounds[1 - dim][1], grid_per_dim
+            ):
+                point = [0.0, 0.0]
+                point[dim] = float(side)
+                point[1 - dim] = float(value)
+                candidates.append(tuple(point))
+    return candidates
 
 
 def evaluation_parameters(point):
@@ -173,9 +232,20 @@ def propose_next_point(points, energies, sigmas, bounds=BOUNDS,
 
     The repo's GaussianProcessND, conditioned on the evaluated
     points with each evaluation's bootstrap sigma as known
-    observation noise (noise_variances = sigma^2), then the
-    same grid Expected Improvement maximization the classical
-    ND loop uses. Deterministic in the history.
+    observation noise (noise_variances = sigma^2), then
+    Expected Improvement maximization over two candidate
+    sets: the same interior grid the classical ND loop uses
+    (grid_per_dim points per dimension, bounds included),
+    and the Amendment 3 boundary candidate set (the faces
+    of the bounds box, boundary_candidates). A boundary
+    candidate's EI is multiplied by (1 + BOUNDARY_EI_BONUS)
+    for selection only, encoding the sampling prior the
+    Amendment 2 record supports: this objective's optimum
+    can sit on the boundary, and a pure interior EI
+    discipline under-samples the faces. An interior point
+    still wins whenever its raw EI beats every adjusted
+    boundary EI. Returns the chosen point and its raw
+    (unadjusted) EI. Deterministic in the history.
     """
     xs = np.array([tuple(float(v) for v in p) for p in points])
     ys = np.array([float(e) for e in energies], dtype=float)
@@ -186,7 +256,22 @@ def propose_next_point(points, energies, sigmas, bounds=BOUNDS,
     point, ei_at, _ = gp.max_expected_improvement(
         grid_per_dim=grid_per_dim, xi=xi
     )
-    return tuple(float(v) for v in point), float(ei_at)
+    best_point = tuple(float(v) for v in point)
+    best_raw_ei = float(ei_at)
+    best_score = best_raw_ei
+    candidates = np.array(boundary_candidates(bounds), dtype=float)
+    mu, sigma = gp.predict(candidates)
+    boundary_ei = expected_improvement(
+        mu, sigma, float(np.min(ys)), xi=xi
+    )
+    adjusted = boundary_ei * (1.0 + BOUNDARY_EI_BONUS)
+    index = int(np.argmax(adjusted))
+    if float(adjusted[index]) > best_score:
+        best_point = tuple(
+            float(v) for v in candidates[index]
+        )
+        best_raw_ei = float(boundary_ei[index])
+    return best_point, best_raw_ei
 
 
 def new_record(mode):
@@ -203,6 +288,14 @@ def new_record(mode):
         "replication_count": N_REPLICATION,
         "total_evaluations": TOTAL_EVALUATIONS,
         "ru_budget": RU_BUDGET,
+        "sampling_design": {
+            "amendment": 3,
+            "opening_points": [
+                [float(v) for v in p] for p in opening_points()
+            ],
+            "boundary_ei_bonus": BOUNDARY_EI_BONUS,
+            "boundary_grid_per_dim": BOUNDARY_GRID_PER_DIM,
+        },
         "evaluations": [],
     }
 
