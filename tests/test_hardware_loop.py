@@ -5,7 +5,10 @@ parameterization tests are pure NumPy and run in the core
 suite with a fake evaluator: no quantum evaluation happens
 here. The circuit parameterization test needs the Qiskit
 extra and skips without it, following the pattern of
-test_qiskit_backend.py.
+test_qiskit_backend.py. The Amendment 2 shape (7 loop
+evaluations, a 2-point replication round, 1 confirmation,
+10 evaluations and 4.1 RUs total) is covered alongside the
+Amendment 1 recommendation rule.
 """
 
 import copy
@@ -135,19 +138,20 @@ class TestLoopBookkeeping(unittest.TestCase):
 
     def test_full_run_shape(self):
         record, evaluator, saves = self.run_full()
-        self.assertEqual(evaluator.calls, 6)
+        self.assertEqual(evaluator.calls, 10)
         entries = record["evaluations"]
-        self.assertEqual(len(entries), 6)
+        self.assertEqual(len(entries), 10)
         phases = [(e["phase"], e["step_index"]) for e in entries]
         self.assertEqual(
             phases,
             [("opening", 0), ("opening", 1), ("ei_guided", 1),
-             ("ei_guided", 2), ("ei_guided", 3),
-             ("confirmation", 0)],
+             ("ei_guided", 2), ("ei_guided", 3), ("ei_guided", 4),
+             ("ei_guided", 5), ("replication", 0),
+             ("replication", 1), ("confirmation", 0)],
         )
         # The record is written after every evaluation, plus a
         # final write: persistence is incremental, not end-only.
-        self.assertGreaterEqual(len(saves), 6)
+        self.assertGreaterEqual(len(saves), 10)
         for entry in entries:
             self.assertIn("bar1", entry)
             self.assertEqual(entry["job_id"][:5], "fake-")
@@ -200,7 +204,8 @@ class TestLoopBookkeeping(unittest.TestCase):
         record, _, _ = self.run_full()
         hl.score_run(record, bowl, grid=(21, 19))
         scoring = record["scoring"]
-        self.assertAlmostEqual(scoring["total_ru_usage"], 6 * 0.41)
+        self.assertEqual(scoring["n_evaluations"], 10)
+        self.assertAlmostEqual(scoring["total_ru_usage"], 10 * 0.41)
         self.assertTrue(scoring["within_ru_budget"])
         self.assertTrue(scoring["bar1_all_passed"])
         self.assertLessEqual(
@@ -227,10 +232,10 @@ class TestLoopBookkeeping(unittest.TestCase):
 
         resuming = FakeEvaluator()
         hl.run_loop(resuming, bowl, record, save=lambda rec: None)
-        # Only the missing steps are evaluated: two EI steps
-        # and the confirmation.
-        self.assertEqual(resuming.calls, 3)
-        self.assertEqual(len(record["evaluations"]), 6)
+        # Only the missing steps are evaluated: four EI steps,
+        # the two replication steps, and the confirmation.
+        self.assertEqual(resuming.calls, 7)
+        self.assertEqual(len(record["evaluations"]), 10)
         self.assertEqual(record["evaluations"][:3], snapshot)
 
     def test_resumed_run_matches_uninterrupted_points(self):
@@ -252,6 +257,86 @@ class TestLoopBookkeeping(unittest.TestCase):
                 FakeEvaluator(), bowl, hl.new_record("test"),
                 budget=1,
             )
+
+
+class TestAmendment2Replication(unittest.TestCase):
+    """Amendment 2: budget shape and the replication round."""
+
+    def run_full(self):
+        record = hl.new_record("test")
+        evaluator = FakeEvaluator()
+        hl.run_loop(evaluator, bowl, record, save=lambda rec: None)
+        return record, evaluator
+
+    def test_budget_constants_hold_the_approved_cap(self):
+        self.assertEqual(hl.LOOP_BUDGET, 7)
+        self.assertEqual(hl.N_REPLICATION, 2)
+        self.assertEqual(hl.TOTAL_EVALUATIONS, 10)
+        self.assertEqual(hl.RU_BUDGET, 4.1)
+        # Ten evaluations at the v2.1 campaign's measured
+        # 0.41 RUs land exactly on the cap once the total is
+        # rounded to the measured figure's own precision.
+        self.assertEqual(round(10 * 0.41, 6), hl.RU_BUDGET)
+        record = hl.new_record("test")
+        self.assertEqual(record["loop_budget"], 7)
+        self.assertEqual(record["replication_count"], 2)
+        self.assertEqual(record["total_evaluations"], 10)
+        self.assertEqual(record["ru_budget"], 4.1)
+
+    def test_replication_targets_are_the_top_two_loop_points(self):
+        record, _ = self.run_full()
+        replication = [
+            e for e in record["evaluations"]
+            if e["phase"] == "replication"
+        ]
+        self.assertEqual(len(replication), 2)
+        points = [tuple(e["point"]) for e in replication]
+        # Two distinct points, each already evaluated in the
+        # loop phase, and exactly the top two distinct loop
+        # points by GP posterior mean.
+        self.assertEqual(len(set(points)), 2)
+        loop_points = {
+            tuple(e["point"])
+            for e in hl.pre_replication_entries(record)
+        }
+        for point in points:
+            self.assertIn(point, loop_points)
+        expected = hl.replication_candidates(record)
+        self.assertEqual(
+            points, [tuple(e["point"]) for e in expected]
+        )
+        self.assertEqual(
+            record["replication"]["points"],
+            [list(p) for p in points],
+        )
+        self.assertEqual(record["replication"]["count"], 2)
+
+    def test_replicates_fold_into_the_recommendation(self):
+        record, _ = self.run_full()
+        entries = hl.loop_entries(record)
+        # 7 loop + 2 replication observations feed the final
+        # GP; the confirmation does not.
+        self.assertEqual(len(entries), 9)
+        self.assertEqual(
+            len(hl.pre_replication_entries(record)), 7
+        )
+        details = hl.recommendation_details(record)
+        self.assertEqual(len(details["posterior_means"]), 9)
+        self.assertEqual(
+            record["recommendation"]["observations_used"], 9
+        )
+
+    def test_replication_candidates_ignore_replication(self):
+        # Ranking the candidates must never see a replicate:
+        # the candidates computed from the finished record
+        # equal those computed from the loop phase alone.
+        record, _ = self.run_full()
+        loop_only = hl.new_record("test")
+        loop_only["evaluations"] = hl.pre_replication_entries(record)
+        self.assertEqual(
+            [e["point"] for e in hl.replication_candidates(record)],
+            [e["point"] for e in hl.replication_candidates(loop_only)],
+        )
 
 
 class TestRecommendationRule(unittest.TestCase):

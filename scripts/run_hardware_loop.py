@@ -5,6 +5,7 @@
         [--config configs/hardware_job.json] \
         [--out results/hardware_loop_run.json]
     python scripts/run_hardware_loop.py --dry-run \
+        [--seed <base seed>] \
         [--out results/hardware_loop_rehearsal.json]
 
 Drives the Bayesian optimization loop of the v2.2 design
@@ -30,8 +31,9 @@ fail as measured): bar 1, every evaluation within
 max(3 sigma, 0.05 |E_exact|) of the exact energy at its own
 point with sigma <= 0.05 |E_exact|; bar 2, the recommended
 point's exact energy within 0.15 of the dense-grid exact
-optimum; budget, 5 loop evaluations plus 1 confirmation,
-at most 3 RUs total.
+optimum; budget (Amendment 2), 7 loop evaluations plus a
+2-point replication round plus 1 confirmation, 10
+evaluations and at most 4.1 RUs total.
 
 The record is written after every evaluation. A restarted
 run resumes from the record: recorded steps are reused and
@@ -42,9 +44,16 @@ interruption never re-spends QPU time on a finished step.
 noise model matched to the v2.0.1 hardware measurement (the
 v2.1 campaign's dry-run model), writing the rehearsal
 record; its per-evaluation RU figure is the v2.1 campaign's
-measured 0.41 RUs per job, marked as an estimate. The token
-comes from the IBM_QUANTUM_TOKEN environment variable and
-is never stored in the repo, the config, or the output.
+measured 0.41 RUs per job, marked as an estimate. --seed
+sets the dry-run base seed (default LOOP_SEED): each
+evaluation's simulator seed derives from the base seed, the
+point, and how many times the point has already been
+evaluated, so a replication or confirmation of a point is a
+fresh noise draw, and different base seeds give independent
+rehearsals (the Amendment 2 gate runs five of them). The
+token comes from the IBM_QUANTUM_TOKEN environment
+variable and is never stored in the repo, the config, or
+the output.
 """
 
 import argparse
@@ -99,13 +108,13 @@ def _evaluation_extras(ev, transpiled):
     }
 
 
-def _point_seed(point, occurrence):
+def _point_seed(point, occurrence, base_seed=LOOP_SEED):
     j_ms = int(round(point[0] * 1000))
     h_ms = int(round(point[1] * 1000))
-    return LOOP_SEED + occurrence * 1000003 + j_ms * 1009 + h_ms
+    return base_seed + occurrence * 1000003 + j_ms * 1009 + h_ms
 
 
-def make_dry_evaluator(record, n):
+def make_dry_evaluator(record, n, base_seed=LOOP_SEED):
     """The campaign pipeline against the matched Aer noise model."""
     from qiskit import transpile
     from qiskit_aer import AerSimulator
@@ -131,7 +140,7 @@ def make_dry_evaluator(record, n):
             1 for e in record["evaluations"]
             if e["point"] == [float(v) for v in point]
         )
-        seed = _point_seed(point, occurrence)
+        seed = _point_seed(point, occurrence, base_seed)
         circuits = campaign.build_campaign(
             n, params["j_multiplier"], params["j0"],
             params["h_field"],
@@ -243,6 +252,7 @@ def main():
     )
     parser.add_argument("--out", default=None)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--seed", type=int, default=None)
     args = parser.parse_args()
     with open(args.config) as f:
         config = json.load(f)
@@ -273,6 +283,22 @@ def main():
         )
     if record is None:
         record = hl.new_record(mode)
+    base_seed = LOOP_SEED
+    if args.dry_run:
+        stored_seed = record.get("dry_run_base_seed")
+        if args.seed is not None:
+            if stored_seed is not None and stored_seed != args.seed:
+                print(
+                    f"refusing to resume: {out_path} holds a "
+                    f"dry-run record with base seed "
+                    f"{stored_seed}, this run asked for "
+                    f"{args.seed}."
+                )
+                return 2
+            base_seed = args.seed
+        elif stored_seed is not None:
+            base_seed = stored_seed
+        record["dry_run_base_seed"] = base_seed
     record["protocol"] = {
         "total_time": campaign.TOTAL_TIME,
         "dt": campaign.DT,
@@ -287,7 +313,7 @@ def main():
             json.dump(rec, f, indent=2)
 
     if args.dry_run:
-        evaluate = make_dry_evaluator(record, n)
+        evaluate = make_dry_evaluator(record, n, base_seed=base_seed)
     else:
         token = os.environ.get(TOKEN_ENV_VAR)
         if not token:

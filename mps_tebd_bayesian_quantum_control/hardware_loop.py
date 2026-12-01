@@ -16,16 +16,22 @@ sees evaluator outputs; exact energies enter afterwards,
 through the bar checks and the classical scoring, never
 through a proposal.
 
-Loop shape, per the v2.2 design sheet:
+Loop shape, per the v2.2 design sheet as amended:
 
 - opening: the two quarter points of the bounds box in
   normalized coordinates, (0.25, 0.25) and (0.75, 0.75);
 - then EI-guided points (GaussianProcessND with the
   evaluations' bootstrap sigmas as known observation noise,
   xi and grid as in the classical ND loop) until the loop
-  budget of 5 evaluations is spent;
-- recommendation: the evaluated loop point with the lowest
-  GP posterior mean (Amendment 1 to the design sheet),
+  budget of 7 evaluations is spent;
+- replication round (Amendment 2): the distinct loop
+  points are ranked by GP posterior mean under a fit on the
+  loop observations only, the top 2 are re-measured with
+  independent evaluations, and the replicates are folded
+  into the GP as additional observations;
+- recommendation: the evaluated point with the lowest GP
+  posterior mean under the refit GP (Amendment 1 rule,
+  applied to loop plus replication observations),
   confirmed by one repeat evaluation.
 
 Amendment 1 (design sheet, after rehearsal 1): the original
@@ -38,16 +44,32 @@ at 0.086. The recommendation is therefore the evaluated
 point whose GaussianProcessND posterior mean, fitted on all
 loop observations with their known noise variances, is
 lowest: the noise-aware estimate that pools every
-observation instead of crowning one fluctuation. The
-confirmation flow, the bars, and the budget are unchanged.
+observation instead of crowning one fluctuation.
 
-Bars, stated in the design sheet before any run and applied
-here unchanged: bar 1, per evaluation,
+Amendment 2 (design sheet, Nov 30, 2026, after rehearsal 2
+also failed bar 2 under the Amendment 1 rule): the binding
+constraint is estimator noise against evaluation count, so
+the budget grows and the leading contenders are replicated.
+The loop budget rises from 5 to 7 evaluations and the top
+2 distinct loop points by posterior mean are re-measured
+once each before the recommendation. The option Aries's
+decision approved carried 8 loop evaluations, but 8 loop
+plus 2 replication plus 1 confirmation is 11 evaluations,
+4.51 RUs at the v2.1 campaign's measured 0.41 RUs per
+evaluation, over the approved cap of about 4.1 RUs; the
+loop phase is trimmed by one evaluation to hold the cap.
+Total: 7 loop + 2 replication + 1 confirmation = 10
+evaluations, 4.10 RUs estimated. Bars 1 and 2 are
+unchanged.
+
+Bars, stated in the design sheet before any run: bar 1,
+per evaluation,
 |E_mit - E_exact(point)| <= max(3 sigma, 0.05 |E_exact|)
-with sigma <= 0.05 |E_exact|; bar 2, the exact energy at the
-recommended point within 0.15 of the dense-grid exact
-optimum over the same bounds; budget, at most 5 loop
-evaluations plus 1 confirmation and at most 3 RUs total.
+with sigma <= 0.05 |E_exact|; bar 2, the exact energy at
+the recommended point within 0.15 of the dense-grid exact
+optimum over the same bounds; budget (as revised by
+Amendment 2), at most 10 evaluations total and at most
+4.1 RUs.
 
 The driver is evaluator-agnostic: the caller injects
 evaluate(point) -> {"energy", "sigma", ...} (extras are
@@ -67,10 +89,12 @@ BOUNDS = [(0.2, 3.0), (0.1, 1.0)]
 J0 = 1.0
 TARGET_J_MULTIPLIER = 1.0
 TARGET_H_FIELD = 1.0
-LOOP_BUDGET = 5
+LOOP_BUDGET = 7
 N_OPENING = 2
+N_REPLICATION = 2
+TOTAL_EVALUATIONS = LOOP_BUDGET + N_REPLICATION + 1
 BAR2_TOLERANCE = 0.15
-RU_BUDGET = 3.0
+RU_BUDGET = 4.1
 XI = 0.01
 GRID_PER_DIM = 41
 SCORING_GRID = (41, 37)
@@ -176,6 +200,8 @@ def new_record(mode):
             "j0": J0,
         },
         "loop_budget": LOOP_BUDGET,
+        "replication_count": N_REPLICATION,
+        "total_evaluations": TOTAL_EVALUATIONS,
         "ru_budget": RU_BUDGET,
         "evaluations": [],
     }
@@ -191,15 +217,54 @@ def find_entry(record, phase, step_index):
 
 
 def loop_entries(record):
-    """The loop-phase entries of a record, in recorded order.
+    """The entries that feed the recommendation, in order.
 
-    Only loop-phase entries count toward the recommendation;
-    the confirmation is a repeat of the recommendation, not
-    a candidate for it, and never an input to it.
+    Loop-phase and replication entries count toward the
+    recommendation (Amendment 2 folds the replicates into
+    the GP as additional observations); the confirmation is
+    a repeat of the recommendation, not a candidate for it,
+    and never an input to it.
     """
     return [
         e for e in record["evaluations"] if e["phase"] != "confirmation"
     ]
+
+
+def pre_replication_entries(record):
+    """The loop-phase entries only (opening and EI-guided).
+
+    The replication round ranks its candidates under a GP
+    fit on these entries alone, so the choice of what to
+    replicate never sees a replicate.
+    """
+    return [
+        e for e in record["evaluations"]
+        if e["phase"] in ("opening", "ei_guided")
+    ]
+
+
+def replication_candidates(record, count=N_REPLICATION, bounds=None):
+    """The top distinct loop points by GP posterior mean.
+
+    Fits the GP on the pre-replication entries, ranks the
+    distinct evaluated points by posterior mean (a point
+    evaluated twice keeps its shared posterior mean), and
+    returns the best `count` entries, one per distinct
+    point, best first. Deterministic in the record.
+    """
+    if bounds is None:
+        bounds = [tuple(b) for b in record.get("bounds", BOUNDS)]
+    entries = pre_replication_entries(record)
+    if not entries:
+        return []
+    means = posterior_means(entries, bounds)
+    best_by_point = {}
+    for entry, mean in zip(entries, means):
+        key = tuple(entry["point"])
+        if key not in best_by_point or mean < best_by_point[key][1]:
+            best_by_point[key] = (entry, mean)
+    ranked = sorted(best_by_point.values(), key=lambda pair: pair[1])
+    return [entry for entry, _ in ranked[:count]]
 
 
 def posterior_means(entries, bounds=BOUNDS):
@@ -229,12 +294,13 @@ def posterior_means(entries, bounds=BOUNDS):
 def recommendation_details(record, bounds=None):
     """The recommendation under the Amendment 1 rule.
 
-    Fits the GP on the loop entries only and picks the entry
-    with the lowest posterior mean. Returns a dict with the
-    rule name, the chosen entry, its posterior mean, and the
-    posterior means of every loop entry (aligned with
-    loop_entries(record)), or None when the record holds no
-    loop entries yet.
+    Fits the GP on the loop entries (loop phase plus the
+    Amendment 2 replication observations) and picks the
+    entry with the lowest posterior mean. Returns a dict
+    with the rule name, the chosen entry, its posterior
+    mean, and the posterior means of every loop entry
+    (aligned with loop_entries(record)), or None when the
+    record holds no loop entries yet.
     """
     if bounds is None:
         bounds = [tuple(b) for b in record.get("bounds", BOUNDS)]
@@ -252,10 +318,10 @@ def recommendation_details(record, bounds=None):
 
 
 def recommended_entry(record):
-    """The recommended loop entry (lowest GP posterior mean).
+    """The recommended entry (lowest GP posterior mean).
 
-    Amendment 1 rule; see recommendation_details. Only
-    loop-phase entries count.
+    Amendment 1 rule; see recommendation_details. Loop and
+    replication entries count; the confirmation never does.
     """
     details = recommendation_details(record)
     if details is None:
@@ -293,7 +359,8 @@ def _run_step(record, evaluate, exact_energy, save, phase,
 
 
 def run_loop(evaluate, exact_energy, record, save=None,
-             bounds=BOUNDS, budget=LOOP_BUDGET):
+             bounds=BOUNDS, budget=LOOP_BUDGET,
+             replication=N_REPLICATION):
     """Drive the loop to completion, resuming from the record.
 
     evaluate(point) returns the evaluator's result dict for
@@ -302,7 +369,10 @@ def run_loop(evaluate, exact_energy, record, save=None,
     the bar-1 check. Steps already in the record are reused,
     so a restarted run re-derives the same EI proposals from
     the recorded history and only evaluates what is missing.
-    Ends with the confirmation evaluation of the recommended
+    After the loop phase, the Amendment 2 replication round
+    re-measures the top distinct loop points by posterior
+    mean and folds the replicates into the GP; the run ends
+    with the confirmation evaluation of the recommended
     point and fills record["recommendation"].
     """
     if budget < N_OPENING:
@@ -332,6 +402,33 @@ def run_loop(evaluate, exact_energy, record, save=None,
             record, evaluate, exact_energy, save,
             "ei_guided", step, point, ei,
         ))
+    n_replication = min(
+        replication, len(replication_candidates(
+            record, replication, bounds=bounds
+        )),
+    )
+    replication_points = []
+    for idx in range(n_replication):
+        existing = find_entry(record, "replication", idx)
+        if existing is not None:
+            replication_points.append(list(existing["point"]))
+            continue
+        targets = replication_candidates(
+            record, n_replication, bounds=bounds
+        )
+        point = tuple(targets[idx]["point"])
+        entry = _run_step(
+            record, evaluate, exact_energy, save,
+            "replication", idx, point, None,
+        )
+        replication_points.append(list(entry["point"]))
+    record["replication"] = {
+        "rule": "top_distinct_by_gp_posterior_mean",
+        "count": n_replication,
+        "points": replication_points,
+    }
+    if save is not None:
+        save(record)
     details = recommendation_details(record, bounds=bounds)
     recommended = details["entry"]
     confirmation = _run_step(
@@ -344,6 +441,7 @@ def run_loop(evaluate, exact_energy, record, save=None,
         "loop_mitigated_energy": recommended["mitigated_energy"],
         "loop_sigma": recommended["sigma"],
         "loop_posterior_mean": details["posterior_mean"],
+        "observations_used": len(details["posterior_means"]),
         "confirmation_mitigated_energy":
             confirmation["mitigated_energy"],
         "confirmation_sigma": confirmation["sigma"],
@@ -391,6 +489,13 @@ def score_run(record, exact_energy, bounds=BOUNDS,
             ru_complete = False
         else:
             total_ru += float(usage)
+    # The measured per-job RU figure carries 6 decimals
+    # (0.406115 in the v2.1 campaign); rounding the total to
+    # 6 decimals removes only binary accumulation error
+    # (ten sequential additions of 0.41 give
+    # 4.1000000000000005) and cannot move a real total
+    # across the budget.
+    total_ru = round(total_ru, 6)
     scoring = {
         "grid_shape": [int(grid[0]), int(grid[1])],
         "grid_optimum_point": optimum_point,
@@ -405,6 +510,7 @@ def score_run(record, exact_energy, bounds=BOUNDS,
             e["bar1"]["passed"] for e in record["evaluations"]
         )),
         "bar2": bar2_check(recommended_exact, float(optimum_energy)),
+        "n_evaluations": len(record["evaluations"]),
         "total_ru_usage": float(total_ru),
         "ru_usage_complete": ru_complete,
         "ru_budget": RU_BUDGET,
