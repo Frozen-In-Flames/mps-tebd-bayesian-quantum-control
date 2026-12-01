@@ -192,14 +192,34 @@ retry_reserve_state now lists each expenditure. Bars 1
 and 2, the evaluator, the openings, the screen, and the
 corner exclusion are unchanged.
 
-Bars, stated in the design sheet before any run: bar 1,
-per evaluation,
+Amendment 8 (design sheet, Nov 30, 2026, ladder step 3
+of Aries's ordered fallback authorization of 23:43 CST,
+after the Amendment 7 gate failed on Set A bar 1 by the
+single structurally infeasible (0.2, 1.0) draw): THIS
+AMENDMENT CHANGES A PRE-STATED BAR, on Aries's explicit
+authorization, prospectively, before any hardware run;
+the failures recorded under Amendments 1 to 7 stand as
+recorded under the original clause and are not
+rescored. Bar 1's precision clause becomes sigma <=
+max(0.05 |E_exact|, PRECISION_ABS_FLOOR) with
+PRECISION_ABS_FLOOR = 0.15, just above the frozen
+evaluator's demonstrated typical sigma of 0.11 to 0.13,
+so the clause still binds on genuinely noisy draws and
+stops demanding a sub-noise-floor precision at low-|E|
+points. The accuracy arm is unchanged and binds
+absolutely. The amended clause applies to the bar 1
+check, the retry trigger (both bases), and the
+hardware campaign alike. Everything else is unchanged.
+
+Bars, as amended through Amendment 8: bar 1, per
+evaluation,
 |E_mit - E_exact(point)| <= max(3 sigma, 0.05 |E_exact|)
-with sigma <= 0.05 |E_exact|; bar 2, the exact energy at
-the recommended point within 0.15 of the dense-grid exact
-optimum over the same bounds; budget (as revised by
-Amendment 2 and raised by Amendment 7), at most 11
-evaluations total and at most 4.51 RUs.
+with sigma <= max(0.05 |E_exact|, 0.15); bar 2, the
+exact energy at the recommended point within 0.15 of
+the dense-grid exact optimum over the same bounds;
+budget (as revised by Amendment 2 and raised by
+Amendment 7), at most 11 evaluations total and at most
+4.51 RUs.
 
 The driver is evaluator-agnostic: the caller injects
 evaluate(point) -> {"energy", "sigma", ...} (extras are
@@ -230,6 +250,7 @@ TOTAL_EVALUATIONS = (
     LOOP_BUDGET + N_REPLICATION + 1 + N_RETRY_RESERVE
 )
 PRECISION_FRACTION = 0.05
+PRECISION_ABS_FLOOR = 0.15
 PRECISION_NOISE_FLOOR = 0.13
 CORNER_TRAP_J_MIN = 2.6
 BAR2_TOLERANCE = 0.15
@@ -359,18 +380,27 @@ def bar1_check(estimate, sigma, exact_energy):
     """The v2.1 convergence bar applied to one evaluation.
 
     |estimate - exact| <= max(3 sigma, 0.05 |exact|) and the
-    precision clause sigma <= 0.05 |exact|, which keeps an
-    uncertain estimate from passing on the width of its own
-    error bars.
+    precision clause sigma <= max(0.05 |exact|,
+    PRECISION_ABS_FLOOR), which keeps an uncertain estimate
+    from passing on the width of its own error bars. The
+    absolute floor is Amendment 8 (ladder step 3, Aries's
+    authorization of Nov 30, 2026): the original relative
+    clause demanded, at low-|E| points, a precision below
+    the frozen evaluator's demonstrated noise floor
+    anywhere in the space, so it measured the point's
+    energy magnitude rather than the draw's quality. The
+    accuracy arm is unchanged and binds absolutely.
     """
     bar = max(3.0 * sigma, PRECISION_FRACTION * abs(exact_energy))
     abs_error = abs(estimate - exact_energy)
-    precision_ok = bool(
-        sigma <= PRECISION_FRACTION * abs(exact_energy)
+    precision_limit = max(
+        PRECISION_FRACTION * abs(exact_energy), PRECISION_ABS_FLOOR
     )
+    precision_ok = bool(sigma <= precision_limit)
     return {
         "bar": float(bar),
         "abs_error": float(abs_error),
+        "precision_limit": float(precision_limit),
         "precision_ok": precision_ok,
         "passed": bool(abs_error <= bar and precision_ok),
     }
@@ -388,7 +418,7 @@ def bar2_check(recommended_exact, optimum_exact,
 
 
 def precision_limit(entry, mode):
-    """The Amendment 5 retry trigger's precision limit for one draw.
+    """The retry trigger's precision limit for one draw.
 
     Returns (limit, basis). In rehearsal scoring the basis
     is the bar's own exact energy: the limit is
@@ -397,16 +427,19 @@ def precision_limit(entry, mode):
     basis is the draw's own mitigated estimate. Bar 1
     itself is always scored against the exact energy; the
     asymmetry is in the retry trigger only (design sheet,
-    Amendment 5).
+    Amendment 5). Amendment 8 floors both bases alike at
+    PRECISION_ABS_FLOOR, exactly as in bar1_check, so the
+    trigger and the bar apply the same clause.
     """
     if mode == "hardware":
-        return (
-            PRECISION_FRACTION * abs(float(entry["mitigated_energy"])),
-            "mitigated_estimate",
-        )
+        basis_value = abs(float(entry["mitigated_energy"]))
+        basis = "mitigated_estimate"
+    else:
+        basis_value = abs(float(entry["exact_energy"]))
+        basis = "exact_energy"
     return (
-        PRECISION_FRACTION * abs(float(entry["exact_energy"])),
-        "exact_energy",
+        max(PRECISION_FRACTION * basis_value, PRECISION_ABS_FLOOR),
+        basis,
     )
 
 
@@ -603,7 +636,7 @@ def new_record(mode):
         "total_evaluations": TOTAL_EVALUATIONS,
         "ru_budget": RU_BUDGET,
         "sampling_design": {
-            "amendment": 7,
+            "amendment": 8,
             "opening_points": [
                 [float(v) for v in p] for p in opening_points()
             ],
@@ -620,6 +653,7 @@ def new_record(mode):
                 "j_min": CORNER_TRAP_J_MIN,
                 "h_at_bound": True,
             },
+            "bar1_precision_abs_floor": PRECISION_ABS_FLOOR,
         },
         "retry_reserve_state": {
             "count": N_RETRY_RESERVE,

@@ -25,7 +25,11 @@ winner was the trap corner itself, and by a full-run
 exclusion test. Amendment 7 (ladder step 2: the retry
 reserve grows to 2 and the cap to 11 evaluations and
 4.51 RUs) is covered by scripted two-retry and
-beyond-reserve tests.
+beyond-reserve tests. Amendment 8 (ladder step 3: bar 1's
+precision clause gains the 0.15 absolute floor, on Aries's
+explicit authorization, prospectively) is covered by
+clause tests on the recorded Amendment 7 failing draw and
+on both retry-trigger bases.
 """
 
 import copy
@@ -377,7 +381,11 @@ class TestAmendment3Sampling(unittest.TestCase):
         self.assertEqual(hl.TOTAL_EVALUATIONS, 11)
         self.assertEqual(hl.RU_BUDGET, 4.51)
         record = hl.new_record("test")
-        self.assertEqual(record["sampling_design"]["amendment"], 7)
+        self.assertEqual(record["sampling_design"]["amendment"], 8)
+        self.assertEqual(
+            record["sampling_design"]["bar1_precision_abs_floor"],
+            hl.PRECISION_ABS_FLOOR,
+        )
         self.assertEqual(
             record["sampling_design"]["boundary_ei_bonus_faces"],
             "h_only",
@@ -698,7 +706,10 @@ class TestAmendment5ScreenAndRetry(unittest.TestCase):
         }
         hw_limit, hw_basis = hl.precision_limit(entry, "hardware")
         self.assertEqual(hw_basis, "mitigated_estimate")
-        self.assertAlmostEqual(hw_limit, 0.10)
+        # Amendment 8: the hardware-basis limit, 0.05 x 2.0
+        # = 0.10 on the relative clause alone, is floored
+        # at PRECISION_ABS_FLOOR.
+        self.assertAlmostEqual(hw_limit, hl.PRECISION_ABS_FLOOR)
         self.assertTrue(hl.precision_failure(entry, "hardware"))
         dr_limit, dr_basis = hl.precision_limit(
             entry, "dry_run_aer_matched_noise"
@@ -969,6 +980,80 @@ class TestAmendment7SecondRetry(unittest.TestCase):
         self.assertAlmostEqual(failing[0]["sigma"], 0.30)
         hl.score_run(record, bowl, grid=(21, 19))
         self.assertFalse(record["scoring"]["bar1_all_passed"])
+
+
+class TestAmendment8PrecisionFloor(unittest.TestCase):
+    """Amendment 8 (ladder step 3): the precision floor.
+
+    This amendment changes a pre-stated bar on Aries's
+    explicit authorization (Nov 30, 2026, 23:43 CST),
+    prospectively. The Amendment 1 to 7 rehearsal records
+    stand under the original clause; these tests pin the
+    amended clause only.
+    """
+
+    def test_recorded_amendment7_failure_passes_the_floor(self):
+        # The single failure of the Amendment 7 record:
+        # the (0.2, 1.0) retry draw, mitigated -1.4373,
+        # sigma 0.1481, exact -1.4118. Under the original
+        # clause its limit was 0.0706; under the amended
+        # clause the limit is the 0.15 floor and the draw
+        # passes both arms. (A clause test on the recorded
+        # numbers, not a rescoring of the Amendment 7
+        # record, whose verdict stands.)
+        check = hl.bar1_check(-1.4373, 0.1481, -1.4118)
+        self.assertAlmostEqual(
+            check["precision_limit"], hl.PRECISION_ABS_FLOOR
+        )
+        self.assertTrue(check["precision_ok"])
+        self.assertTrue(check["passed"])
+
+    def test_floor_still_binds_a_genuinely_noisy_draw(self):
+        # Sigma 0.20 at the same low-|E| point exceeds the
+        # floor: the clause still fails it, and every
+        # spike in the Amendment 3 to 7 records (0.21 to
+        # 0.64) exceeds the floor as well.
+        check = hl.bar1_check(-1.4118, 0.20, -1.4118)
+        self.assertFalse(check["precision_ok"])
+        self.assertFalse(check["passed"])
+        for sigma in (0.2102, 0.2790, 0.2949, 0.4887, 0.6390):
+            self.assertFalse(
+                hl.bar1_check(-1.4118, sigma, -1.4118)["precision_ok"]
+            )
+
+    def test_relative_clause_still_governs_at_large_energies(self):
+        # At |E| = 5.0 the relative limit, 0.25, is above
+        # the floor and remains the binding limit.
+        check = hl.bar1_check(-5.0, 0.26, -5.0)
+        self.assertAlmostEqual(check["precision_limit"], 0.25)
+        self.assertFalse(check["precision_ok"])
+        check = hl.bar1_check(-5.0, 0.24, -5.0)
+        self.assertTrue(check["precision_ok"])
+
+    def test_accuracy_arm_is_unchanged_by_the_floor(self):
+        # A precise but badly biased estimate still fails
+        # on the accuracy arm alone.
+        check = hl.bar1_check(-4.0, 0.05, -5.4267)
+        self.assertTrue(check["precision_ok"])
+        self.assertFalse(check["passed"])
+        self.assertGreater(check["abs_error"], check["bar"])
+
+    def test_retry_trigger_uses_the_floored_clause(self):
+        # Both trigger bases floor alike: at |basis| = 1.0
+        # the relative limit would be 0.05; the floored
+        # limit is 0.15, so sigma 0.14 triggers no retry
+        # and sigma 0.16 does, on either basis.
+        for mode in ("hardware", "dry_run_aer_matched_noise"):
+            entry = {
+                "mitigated_energy": -1.0,
+                "exact_energy": -1.0,
+                "sigma": 0.14,
+            }
+            limit, _ = hl.precision_limit(entry, mode)
+            self.assertAlmostEqual(limit, hl.PRECISION_ABS_FLOOR)
+            self.assertFalse(hl.precision_failure(entry, mode))
+            entry["sigma"] = 0.16
+            self.assertTrue(hl.precision_failure(entry, mode))
 
 
 class TestRecommendationRule(unittest.TestCase):

@@ -29,7 +29,11 @@ the final scoring.
 Bars (design sheet, stated in advance, reported pass or
 fail as measured): bar 1, every evaluation within
 max(3 sigma, 0.05 |E_exact|) of the exact energy at its own
-point with sigma <= 0.05 |E_exact|; bar 2, the recommended
+point with sigma <= max(0.05 |E_exact|, 0.15) (the precision
+clause as amended by Amendment 8, ladder step 3 of Aries's
+Nov 30, 2026 authorization, applied prospectively; the
+Amendment 1 to 7 rehearsal failures stand as recorded
+under the original clause); bar 2, the recommended
 point's exact energy within 0.15 of the dense-grid exact
 optimum; budget (Amendment 2, loop phase trimmed by
 Amendment 5, cap raised by Amendment 7), 6 loop evaluations plus a 2-point
