@@ -1,0 +1,54 @@
+{
+  "campaigns": [
+    {
+      "key": "campaign1",
+      "label": "Campaign 1 (ibm_kingston, Dec 1, 2026)",
+      "file": "campaign1.csv",
+      "backend": "<IBMBackend('ibm_kingston')>",
+      "recommendation_point": [
+        2.125,
+        1.0
+      ],
+      "recommended_exact_energy": -5.4393278216674865,
+      "recommendation_posterior_mean": -5.247335755079456,
+      "confirmation_mitigated_energy": -5.443028198081057,
+      "confirmation_sigma": 0.07163256442188816,
+      "grid_optimum_point": [
+        2.02,
+        1.0
+      ],
+      "grid_optimum_exact_energy": -5.455501932824232,
+      "bar1_passed_count": 8,
+      "bar1_evaluations_of_record": 9,
+      "bar2_gap": 0.016174111156745496,
+      "bar2_tolerance": 0.15,
+      "bar2_passed": true,
+      "total_ru_usage": 3.655035
+    },
+    {
+      "key": "campaign2",
+      "label": "Campaign 2, replication (ibm_kingston, Dec 1, 2026)",
+      "file": "campaign2.csv",
+      "backend": "<IBMBackend('ibm_kingston')>",
+      "recommendation_point": [
+        1.9149999999999998,
+        1.0
+      ],
+      "recommended_exact_energy": -5.433048531583965,
+      "recommendation_posterior_mean": -5.29459440141321,
+      "confirmation_mitigated_energy": -5.285338212492373,
+      "confirmation_sigma": 0.06794500682832329,
+      "grid_optimum_point": [
+        2.02,
+        1.0
+      ],
+      "grid_optimum_exact_energy": -5.455501932824232,
+      "bar1_passed_count": 9,
+      "bar1_evaluations_of_record": 9,
+      "bar2_gap": 0.02245340124026729,
+      "bar2_tolerance": 0.15,
+      "bar2_passed": true,
+      "total_ru_usage": 3.655035
+    }
+  ]
+}

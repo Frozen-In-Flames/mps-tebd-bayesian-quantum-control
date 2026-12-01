@@ -296,6 +296,87 @@ each campaign:
 
 ![Confirmation job dc77r62nj2vs73dnvpag for the replication campaign on ibm_kingston, status Completed](docs/images/ibm-v22-replication-confirmation.png)
 
+## Visualizer (v2.3): watch the loop learn
+
+Live page: https://frozen-in-flames.github.io/mps-tebd-bayesian-quantum-control/visualizer.html
+
+The two v2.2 hardware campaigns, replayed one evaluation at
+a time for researchers and students. At every step the page
+shows four panels over the same (J, h) box:
+
+- (a) The exact landscape: the true objective, the
+  expectation of H(1.0, 1.0) after evolution under H(J, h),
+  computed by the repo's own exact evaluator. The loop never
+  sees this map; it is drawn so the reader can judge the
+  loop's choices against reality. Its valley bottom sits on
+  the h = 1.0 boundary, which is why the sampling design
+  cares about boundaries.
+- (b) The GP posterior mean: what the loop believes the
+  landscape looks like, fitted only to the measurements
+  taken so far, each weighted by its known measurement
+  noise. It shares panel (a)'s color scale, so belief and
+  truth can be compared directly as steps accumulate.
+- (c) The GP uncertainty: the posterior standard deviation.
+  It collapses around measured points and stays high in
+  unexplored country, which is what makes exploration
+  rational rather than random.
+- (d) Expected Improvement: for each candidate, the
+  expected gain over the best energy measured so far,
+  balancing a low predicted mean (exploit) against high
+  uncertainty (explore) in one number. The ring marks the
+  point the loop actually evaluated next.
+
+A narrative line per step states what the loop knew, what
+it chose, and why: opening points are fixed by the design,
+EI steps are the loop's own choices, replication steps
+re-measure the leading points against the winner's curse,
+and the confirmation closes the run. The final step of
+each campaign gives the outcome: the recommendation, its
+exact energy, and its gap to the grid optimum.
+
+How it is built: the landscape and the campaign histories
+are exported from the repo's exact evaluator and the
+recorded campaign JSONs by tools/export_visualizer_data.py
+(the exporter first recomputes every recorded evaluation's
+exact energy and aborts if any disagrees). The GP and EI
+surfaces on the page are computed by a standard-library
+C++17 program, visualizer/visualizer.cpp, that mirrors the
+Python GP/EI implementation candidate for candidate: the
+same kernel, hyperparameter search, known-noise
+conditioning, interior grid, boundary candidate set, h-face
+selection bonus, precision screen, and corner exclusion.
+The page's JavaScript only renders what the C++ computed.
+
+Build and run:
+
+```
+python tools/export_visualizer_data.py
+g++ -std=c++17 -O2 -Wall -Wextra -o visualizer/visualizer visualizer/visualizer.cpp
+./visualizer/visualizer --data visualizer/data -o docs/visualizer.html
+./visualizer/visualizer --selftest
+./visualizer/visualizer --oracle
+./visualizer/visualizer --ascii
+```
+
+Modes: the default writes the teaching page to the path
+given with -o. --selftest runs the internal checks
+(Cholesky against a known system, GP predictions against
+the Python implementation's values, EI nonnegativity, the
+proposal mirror). --oracle replays both campaigns: before
+each EI-guided step it recomputes the proposal from the
+recorded history and compares it with the point the real
+loop evaluated next, and it rotates the recorded
+observations across the same points as a negative control.
+--ascii prints the landscape in the terminal with the grid
+optimum and both recommendations marked.
+
+Reproduction result for this release: the C++ proposal
+reproduced the recorded next point in 6 of 6 EI-guided
+steps, all 6 at distance 0.000000 (exact coordinate
+matches, inside the stated tolerance of 0.075 set by the
+candidate-grid resolution), and the rotated-observation
+negative control changed the proposal in 6 of 6 cases.
+
 ## Measured results (recorded, reproducible)
 
 **v1 headline (unchanged, still reproducible).** N = 20,
@@ -431,6 +512,30 @@ what follows, how it is implemented, and the evidence.
   (results/hardware_loop_campaign.json and
   results/hardware_loop_campaign_replication.json). No
   quantum advantage is claimed.
+- Claim: the C++ visualizer teaches the real loop, not an
+  illustration of one. Proof: its proposal machinery,
+  replayed on the recorded history before each EI-guided
+  step of both hardware campaigns, reproduced the point
+  the real loop evaluated next in 6 of 6 steps, all at
+  distance 0.000000 against a tolerance of 0.075 stated
+  from the candidate-grid resolution, and a
+  rotated-observation negative control changed the
+  proposal in 6 of 6 cases (visualizer/visualizer.cpp,
+  --oracle mode; the result is also embedded in the
+  generated page's provenance note). Its GP predictions
+  match the Python implementation's to 5e-11 on the
+  selftest's probe points (--selftest mode).
+- Claim: the visualizer's landscape is the objective the
+  campaigns were scored against. Proof: the exporter
+  recomputes every recorded evaluation's exact energy
+  with the repo's exact evaluator before writing any
+  data and aborts on disagreement; for this release the
+  maximum disagreement over all 18 evaluations was 0.0
+  (tools/export_visualizer_data.py).
+- UNPROVEN: that the page improves learning outcomes for
+  researchers or students. It is built and verified as a
+  faithful replay; no classroom or reader study has been
+  run, and none is claimed.
 
 ## What this is not
 
@@ -474,8 +579,18 @@ against a classical optimizer or claims a speedup.
   aer_verification.json).
 - `scripts/`: the demo page generator, the recorded
   verification scripts, and the ready hardware job runner.
+- `tools/export_visualizer_data.py`: exports the exact
+  landscape and the recorded campaign histories for the
+  visualizer, gated on recomputing every recorded exact
+  energy.
+- `visualizer/visualizer.cpp`: the standard-library C++17
+  GP/EI mirror that generates the teaching page and runs
+  the selftest, reproduction oracle, and ASCII modes.
+- `visualizer/data/`: the exported landscape and campaign
+  CSVs the C++ program reads.
 - `docs/`: the demo page source (generated by
-  scripts/make_demo.py).
+  scripts/make_demo.py) and visualizer.html (generated by
+  the C++ visualizer).
 
 ## Install and run
 
