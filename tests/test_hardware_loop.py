@@ -10,7 +10,10 @@ evaluations, a 2-point replication round, 1 confirmation,
 10 evaluations and 4.1 RUs total) and the Amendment 3
 sampling design (3 boundary-covering openings, boundary EI
 candidates, same budget) are covered alongside the
-Amendment 1 recommendation rule.
+Amendment 1 recommendation rule. Amendment 4 (the boundary
+EI bonus restricted to the h faces) is covered by replay
+tests on the recorded Amendment 3 histories that produced
+its two failing proposals.
 """
 
 import copy
@@ -354,7 +357,11 @@ class TestAmendment3Sampling(unittest.TestCase):
         self.assertEqual(hl.TOTAL_EVALUATIONS, 10)
         self.assertEqual(hl.RU_BUDGET, 4.1)
         record = hl.new_record("test")
-        self.assertEqual(record["sampling_design"]["amendment"], 3)
+        self.assertEqual(record["sampling_design"]["amendment"], 4)
+        self.assertEqual(
+            record["sampling_design"]["boundary_ei_bonus_faces"],
+            "h_only",
+        )
         self.assertEqual(
             record["sampling_design"]["opening_points"],
             [list(p) for p in hl.opening_points()],
@@ -399,6 +406,94 @@ class TestAmendment3Sampling(unittest.TestCase):
         for value, (lo, hi) in zip(first[0], hl.BOUNDS):
             self.assertGreaterEqual(value, lo)
             self.assertLessEqual(value, hi)
+
+
+class TestAmendment4BonusRestriction(unittest.TestCase):
+    """Amendment 4: the boundary bonus applies to h faces only.
+
+    The Amendment 3 gate's only bar 1 failures were two
+    bonus-pushed EI proposals on the J = 3.0 edge face,
+    where the estimator's sigma runs about three times
+    typical and the precision clause cannot be met. The
+    replay tests below use the exact recorded histories
+    that preceded those proposals (from
+    results/hardware_loop_rehearsal_a3a_seed1.json and
+    _seed4.json): under the restriction, neither failing
+    point is proposed; the h-face corner (3.0, 1.0) wins
+    both steps on its bonus-adjusted EI.
+    """
+
+    def test_bonus_mask_marks_only_h_face_candidates(self):
+        candidates = hl.boundary_candidates()
+        mask = hl.boundary_bonus_mask(candidates)
+        self.assertEqual(len(mask), len(candidates))
+        h_lo, h_hi = hl.BOUNDS[1]
+        for point, flagged in zip(candidates, mask):
+            self.assertEqual(
+                bool(flagged), point[1] in (h_lo, h_hi)
+            )
+        # Both h faces in full, plus the corner instances
+        # carried on the J faces; J-face non-corner
+        # candidates are unmarked.
+        self.assertEqual(
+            int(sum(mask)), 2 * hl.BOUNDARY_GRID_PER_DIM + 4
+        )
+        j_hi = hl.BOUNDS[0][1]
+        j_edge_only = [
+            i for i, p in enumerate(candidates)
+            if p[0] == j_hi and p[1] not in (h_lo, h_hi)
+        ]
+        self.assertTrue(j_edge_only)
+        for i in j_edge_only:
+            self.assertFalse(bool(mask[i]))
+
+    def test_replay_seed1_failing_proposal_not_reselected(self):
+        # The 3 openings recorded in a3a_seed1, preceding
+        # the (3.0, 0.854) proposal that failed bar 1.
+        points = [
+            (0.8999999999999999, 0.325),
+            (1.5999999999999999, 1.0),
+            (2.3, 1.0),
+        ]
+        energies = [
+            -5.0849247225982905,
+            -5.29282594821219,
+            -5.370517492261019,
+        ]
+        sigmas = [
+            0.11084632212764187,
+            0.11587489187277504,
+            0.11213389635843739,
+        ]
+        point, ei = hl.propose_next_point(points, energies, sigmas)
+        self.assertEqual(point, (3.0, 1.0))
+        self.assertAlmostEqual(ei, 4.506931e-04, delta=1e-9)
+
+    def test_replay_seed4_failing_proposal_not_reselected(self):
+        # The 3 openings plus the first EI point recorded
+        # in a3a_seed4, preceding the (3.0, 0.865) proposal
+        # that failed bar 1.
+        points = [
+            (0.8999999999999999, 0.325),
+            (1.5999999999999999, 1.0),
+            (2.3, 1.0),
+            (2.475, 1.0),
+        ]
+        energies = [
+            -5.177951124751316,
+            -5.0761232065384245,
+            -5.309889235663102,
+            -5.168222005106358,
+        ]
+        sigmas = [
+            0.0917353931326911,
+            0.09508961826772626,
+            0.10214739012108719,
+            0.10013302868506564,
+        ]
+        point, ei = hl.propose_next_point(points, energies, sigmas)
+        self.assertEqual(point, (3.0, 1.0))
+        self.assertAlmostEqual(ei, 4.361207e-11, delta=1e-14)
 
 
 class TestRecommendationRule(unittest.TestCase):

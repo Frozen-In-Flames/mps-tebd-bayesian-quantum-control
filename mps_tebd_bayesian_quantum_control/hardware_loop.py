@@ -25,8 +25,9 @@ Loop shape, per the v2.2 design sheet as amended:
 - then EI-guided points (GaussianProcessND with the
   evaluations' bootstrap sigmas as known observation noise,
   xi and grid as in the classical ND loop, plus the
-  Amendment 3 boundary-aware candidate set) until the loop
-  budget of 7 evaluations is spent;
+  Amendment 3 boundary-aware candidate set, its selection
+  bonus restricted to the h faces by Amendment 4) until
+  the loop budget of 7 evaluations is spent;
 - replication round (Amendment 2): the distinct loop
   points are ranked by GP posterior mean under a fit on the
   loop observations only, the top 2 are re-measured with
@@ -86,6 +87,29 @@ measured cost at that shot count, and 10 evaluations
 already total exactly the 4.1 RU cap, so a boost would
 break the cap the amendment must hold (design sheet,
 Amendment 3, item (c)).
+
+Amendment 4 (design sheet, Nov 30, 2026, after the
+Amendment 3 two-set rehearsal gate failed on Set A
+alone): coverage is fixed (bar 2 passed 10 of 10 seeds,
+Set B passed the full gate), but the two Set A bar 1
+failures are both precision-clause failures at EI
+proposals on the J = 3.0 edge face, (3.0, 0.854) and
+(3.0, 0.865), where the mitigated estimates carry sigma
+0.34 to 0.42, roughly three times the typical 0.11 to
+0.13, so the frozen evaluator cannot meet the relative
+precision clause there. The Amendment 3 bonus treated
+every face alike and pushed the sampler onto that face.
+Only the acquisition's boundary handling changes: the
+bonus now applies only to candidates on the h faces,
+and J-face candidates compete at raw EI (see
+boundary_bonus_mask and propose_next_point). A replay of
+the two failing proposals on their recorded histories,
+recorded in the design sheet, shows both were selected
+only because of the bonus; the conditional exclusion of
+J-upper-face candidates held in reserve was therefore
+not adopted. Bars, budget, evaluator, openings,
+recommendation rule, and replication round are
+unchanged.
 
 Bars, stated in the design sheet before any run: bar 1,
 per evaluation,
@@ -175,6 +199,28 @@ def boundary_candidates(bounds=BOUNDS,
     return candidates
 
 
+def boundary_bonus_mask(candidates, bounds=BOUNDS):
+    """Which boundary candidates carry the EI bonus.
+
+    Amendment 4: the bonus applies only to candidates on
+    the h faces, those whose h coordinate (dimension 1)
+    sits at its lower or upper bound. The Amendment 3
+    rehearsal showed the optimum on the h upper face,
+    where the estimator's precision holds, and its only
+    bar 1 failures were bonus-pushed proposals on the
+    J = 3.0 edge face, where the estimator's sigma runs
+    about three times typical and the relative precision
+    clause cannot be met. J-face candidates stay in the
+    set at raw EI. A corner belongs to both an h face and
+    a J face; its h-face instance carries the bonus.
+    Candidates are constructed with the exact bound
+    floats, so the comparison is exact.
+    """
+    points = np.asarray(candidates, dtype=float)
+    h_lo, h_hi = (float(v) for v in bounds[1])
+    return (points[:, 1] == h_lo) | (points[:, 1] == h_hi)
+
+
 def evaluation_parameters(point):
     """Map a loop point to evaluator and estimator parameters.
 
@@ -242,10 +288,18 @@ def propose_next_point(points, energies, sigmas, bounds=BOUNDS,
     for selection only, encoding the sampling prior the
     Amendment 2 record supports: this objective's optimum
     can sit on the boundary, and a pure interior EI
-    discipline under-samples the faces. An interior point
-    still wins whenever its raw EI beats every adjusted
-    boundary EI. Returns the chosen point and its raw
-    (unadjusted) EI. Deterministic in the history.
+    discipline under-samples the faces. Amendment 4
+    restricts the bonus to the candidates on the h faces
+    (boundary_bonus_mask): the Amendment 3 record showed
+    the optimum on the h upper face and its only bar 1
+    failures on the bonus-pushed J edge face, where the
+    estimator cannot meet the precision clause. J-face
+    candidates compete at raw EI, so a J-edge point still
+    wins when its raw EI genuinely beats every other
+    score. An interior point still wins whenever its raw
+    EI beats every adjusted boundary EI. Returns the
+    chosen point and its raw (unadjusted) EI.
+    Deterministic in the history.
     """
     xs = np.array([tuple(float(v) for v in p) for p in points])
     ys = np.array([float(e) for e in energies], dtype=float)
@@ -264,7 +318,9 @@ def propose_next_point(points, energies, sigmas, bounds=BOUNDS,
     boundary_ei = expected_improvement(
         mu, sigma, float(np.min(ys)), xi=xi
     )
-    adjusted = boundary_ei * (1.0 + BOUNDARY_EI_BONUS)
+    adjusted = boundary_ei.copy()
+    bonus = boundary_bonus_mask(candidates, bounds)
+    adjusted[bonus] *= 1.0 + BOUNDARY_EI_BONUS
     index = int(np.argmax(adjusted))
     if float(adjusted[index]) > best_score:
         best_point = tuple(
@@ -289,11 +345,12 @@ def new_record(mode):
         "total_evaluations": TOTAL_EVALUATIONS,
         "ru_budget": RU_BUDGET,
         "sampling_design": {
-            "amendment": 3,
+            "amendment": 4,
             "opening_points": [
                 [float(v) for v in p] for p in opening_points()
             ],
             "boundary_ei_bonus": BOUNDARY_EI_BONUS,
+            "boundary_ei_bonus_faces": "h_only",
             "boundary_grid_per_dim": BOUNDARY_GRID_PER_DIM,
         },
         "evaluations": [],

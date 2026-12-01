@@ -34,11 +34,13 @@ point's exact energy within 0.15 of the dense-grid exact
 optimum; budget (Amendment 2), 7 loop evaluations plus a
 2-point replication round plus 1 confirmation, 10
 evaluations and at most 4.1 RUs total. Sampling design
-(Amendment 3): the 7 loop evaluations open with 3 fixed
-points, two of them on the h = 1.0 boundary, and the EI
-candidate set includes the faces of the bounds box with a
-selection bonus; bars, budget, evaluator, and the
-replication round are unchanged.
+(Amendment 3, bonus restricted by Amendment 4): the 7
+loop evaluations open with 3 fixed points, two of them on
+the h = 1.0 boundary, and the EI candidate set includes
+the faces of the bounds box with a selection bonus that
+applies only to the h faces (J-face candidates compete at
+raw EI); bars, budget, evaluator, and the replication
+round are unchanged.
 
 The record is written after every evaluation. A restarted
 run resumes from the record: recorded steps are reused and

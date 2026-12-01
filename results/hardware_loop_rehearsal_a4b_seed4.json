@@ -1,0 +1,540 @@
+{
+  "mode": "dry_run_aer_matched_noise",
+  "bounds": [
+    [
+      0.2,
+      3.0
+    ],
+    [
+      0.1,
+      1.0
+    ]
+  ],
+  "target": {
+    "j_multiplier": 1.0,
+    "h_field": 1.0,
+    "j0": 1.0
+  },
+  "loop_budget": 7,
+  "replication_count": 2,
+  "total_evaluations": 10,
+  "ru_budget": 4.1,
+  "sampling_design": {
+    "amendment": 4,
+    "opening_points": [
+      [
+        0.8999999999999999,
+        0.325
+      ],
+      [
+        1.5999999999999999,
+        1.0
+      ],
+      [
+        2.3,
+        1.0
+      ]
+    ],
+    "boundary_ei_bonus": 0.5,
+    "boundary_ei_bonus_faces": "h_only",
+    "boundary_grid_per_dim": 81
+  },
+  "evaluations": [
+    {
+      "phase": "opening",
+      "step_index": 0,
+      "point": [
+        0.8999999999999999,
+        0.325
+      ],
+      "ei": null,
+      "mitigated_energy": -5.13789747891208,
+      "sigma": 0.10797781997883545,
+      "exact_energy": -5.0977727791779746,
+      "bar1": {
+        "bar": 0.32393345993650635,
+        "abs_error": 0.04012469973410582,
+        "precision_ok": true,
+        "passed": true
+      },
+      "ru_usage": 0.41,
+      "ru_usage_is_estimate": true,
+      "simulator_seed": 36458548,
+      "raw_energy_scale1": -3.3818359375,
+      "fallbacks": 0,
+      "mean_decay_per_unit": 0.34955666871841823,
+      "witness_ghz_mean_zz_retention": {
+        "scale1": 0.9466552734375,
+        "scale2": 0.92889404296875,
+        "scale3": 0.91778564453125
+      },
+      "witness_decay_ok": true,
+      "transpiled_two_qubit_counts": {
+        "evolution_z_scale1": 84,
+        "evolution_x_scale1": 84,
+        "evolution_z_scale2": 168,
+        "evolution_x_scale2": 168,
+        "evolution_z_scale3": 252,
+        "evolution_x_scale3": 252,
+        "calibration_ghz_z": 4,
+        "calibration_plus_x": 0,
+        "witness_ghz_scale2": 8,
+        "witness_ghz_scale3": 12
+      }
+    },
+    {
+      "phase": "opening",
+      "step_index": 1,
+      "point": [
+        1.5999999999999999,
+        1.0
+      ],
+      "ei": null,
+      "mitigated_energy": -5.302893204893449,
+      "sigma": 0.09185639211078182,
+      "exact_energy": -5.148244304994646,
+      "bar1": {
+        "bar": 0.27556917633234546,
+        "abs_error": 0.15464889989880337,
+        "precision_ok": true,
+        "passed": true
+      },
+      "ru_usage": 0.41,
+      "ru_usage_is_estimate": true,
+      "simulator_seed": 37165523,
+      "raw_energy_scale1": -3.48779296875,
+      "fallbacks": 0,
+      "mean_decay_per_unit": 0.3840274245866588,
+      "witness_ghz_mean_zz_retention": {
+        "scale1": 0.94329833984375,
+        "scale2": 0.92767333984375,
+        "scale3": 0.918212890625
+      },
+      "witness_decay_ok": true,
+      "transpiled_two_qubit_counts": {
+        "evolution_z_scale1": 84,
+        "evolution_x_scale1": 84,
+        "evolution_z_scale2": 168,
+        "evolution_x_scale2": 168,
+        "evolution_z_scale3": 252,
+        "evolution_x_scale3": 252,
+        "calibration_ghz_z": 4,
+        "calibration_plus_x": 0,
+        "witness_ghz_scale2": 8,
+        "witness_ghz_scale3": 12
+      }
+    },
+    {
+      "phase": "opening",
+      "step_index": 2,
+      "point": [
+        2.3,
+        1.0
+      ],
+      "ei": null,
+      "mitigated_energy": -5.222345073134759,
+      "sigma": 0.11213599060360689,
+      "exact_energy": -5.3343036378069275,
+      "bar1": {
+        "bar": 0.33640797181082066,
+        "abs_error": 0.11195856467216814,
+        "precision_ok": true,
+        "passed": true
+      },
+      "ru_usage": 0.41,
+      "ru_usage_is_estimate": true,
+      "simulator_seed": 37871823,
+      "raw_energy_scale1": -3.407470703125,
+      "fallbacks": 0,
+      "mean_decay_per_unit": 0.3974251122417982,
+      "witness_ghz_mean_zz_retention": {
+        "scale1": 0.9462890625,
+        "scale2": 0.930419921875,
+        "scale3": 0.91986083984375
+      },
+      "witness_decay_ok": true,
+      "transpiled_two_qubit_counts": {
+        "evolution_z_scale1": 84,
+        "evolution_x_scale1": 84,
+        "evolution_z_scale2": 168,
+        "evolution_x_scale2": 168,
+        "evolution_z_scale3": 252,
+        "evolution_x_scale3": 252,
+        "calibration_ghz_z": 4,
+        "calibration_plus_x": 0,
+        "witness_ghz_scale2": 8,
+        "witness_ghz_scale3": 12
+      }
+    },
+    {
+      "phase": "ei_guided",
+      "step_index": 1,
+      "point": [
+        1.3549999999999998,
+        1.0
+      ],
+      "ei": 9.342301254946209e-09,
+      "mitigated_energy": -4.7560593969035905,
+      "sigma": 0.10130929925715623,
+      "exact_energy": -4.755290538367464,
+      "bar1": {
+        "bar": 0.30392789777146867,
+        "abs_error": 0.0007688585361265154,
+        "precision_ok": true,
+        "passed": true
+      },
+      "ru_usage": 0.41,
+      "ru_usage_is_estimate": true,
+      "simulator_seed": 36918318,
+      "raw_energy_scale1": -3.223876953125,
+      "fallbacks": 0,
+      "mean_decay_per_unit": 0.3608735607327593,
+      "witness_ghz_mean_zz_retention": {
+        "scale1": 0.95037841796875,
+        "scale2": 0.934326171875,
+        "scale3": 0.924072265625
+      },
+      "witness_decay_ok": true,
+      "transpiled_two_qubit_counts": {
+        "evolution_z_scale1": 84,
+        "evolution_x_scale1": 84,
+        "evolution_z_scale2": 168,
+        "evolution_x_scale2": 168,
+        "evolution_z_scale3": 252,
+        "evolution_x_scale3": 252,
+        "calibration_ghz_z": 4,
+        "calibration_plus_x": 0,
+        "witness_ghz_scale2": 8,
+        "witness_ghz_scale3": 12
+      }
+    },
+    {
+      "phase": "ei_guided",
+      "step_index": 2,
+      "point": [
+        1.8099999999999998,
+        1.0
+      ],
+      "ei": 0.1127530495189665,
+      "mitigated_energy": -5.489509476980221,
+      "sigma": 0.11443695328685731,
+      "exact_energy": -5.37230900650355,
+      "bar1": {
+        "bar": 0.3433108598605719,
+        "abs_error": 0.11720047047667048,
+        "precision_ok": true,
+        "passed": true
+      },
+      "ru_usage": 0.41,
+      "ru_usage_is_estimate": true,
+      "simulator_seed": 37377413,
+      "raw_energy_scale1": -3.591796875,
+      "fallbacks": 0,
+      "mean_decay_per_unit": 0.3921626544656036,
+      "witness_ghz_mean_zz_retention": {
+        "scale1": 0.947998046875,
+        "scale2": 0.9339599609375,
+        "scale3": 0.92120361328125
+      },
+      "witness_decay_ok": true,
+      "transpiled_two_qubit_counts": {
+        "evolution_z_scale1": 84,
+        "evolution_x_scale1": 84,
+        "evolution_z_scale2": 168,
+        "evolution_x_scale2": 168,
+        "evolution_z_scale3": 252,
+        "evolution_x_scale3": 252,
+        "calibration_ghz_z": 4,
+        "calibration_plus_x": 0,
+        "witness_ghz_scale2": 8,
+        "witness_ghz_scale3": 12
+      }
+    },
+    {
+      "phase": "ei_guided",
+      "step_index": 3,
+      "point": [
+        1.8800000000000001,
+        0.8875
+      ],
+      "ei": 0.055543640941678386,
+      "mitigated_energy": -5.3316923017046784,
+      "sigma": 0.10666573797325353,
+      "exact_energy": -5.397576004604016,
+      "bar1": {
+        "bar": 0.3199972139197606,
+        "abs_error": 0.06588370289933732,
+        "precision_ok": true,
+        "passed": true
+      },
+      "ru_usage": 0.41,
+      "ru_usage_is_estimate": true,
+      "simulator_seed": 37447931,
+      "raw_energy_scale1": -3.51318359375,
+      "fallbacks": 0,
+      "mean_decay_per_unit": 0.37999938745338774,
+      "witness_ghz_mean_zz_retention": {
+        "scale1": 0.94476318359375,
+        "scale2": 0.92840576171875,
+        "scale3": 0.9176025390625
+      },
+      "witness_decay_ok": true,
+      "transpiled_two_qubit_counts": {
+        "evolution_z_scale1": 84,
+        "evolution_x_scale1": 84,
+        "evolution_z_scale2": 168,
+        "evolution_x_scale2": 168,
+        "evolution_z_scale3": 252,
+        "evolution_x_scale3": 252,
+        "calibration_ghz_z": 4,
+        "calibration_plus_x": 0,
+        "witness_ghz_scale2": 8,
+        "witness_ghz_scale3": 12
+      }
+    },
+    {
+      "phase": "ei_guided",
+      "step_index": 4,
+      "point": [
+        3.0,
+        0.1
+      ],
+      "ei": 0.031193649634197247,
+      "mitigated_energy": -4.039542112175781,
+      "sigma": 0.09902283693480315,
+      "exact_energy": -4.0099730528448285,
+      "bar1": {
+        "bar": 0.29706851080440944,
+        "abs_error": 0.029569059330952108,
+        "precision_ok": true,
+        "passed": true
+      },
+      "ru_usage": 0.41,
+      "ru_usage_is_estimate": true,
+      "simulator_seed": 38577223,
+      "raw_energy_scale1": -2.544677734375,
+      "fallbacks": 3,
+      "mean_decay_per_unit": 0.29405886926747576,
+      "witness_ghz_mean_zz_retention": {
+        "scale1": 0.94891357421875,
+        "scale2": 0.93353271484375,
+        "scale3": 0.919921875
+      },
+      "witness_decay_ok": true,
+      "transpiled_two_qubit_counts": {
+        "evolution_z_scale1": 84,
+        "evolution_x_scale1": 84,
+        "evolution_z_scale2": 168,
+        "evolution_x_scale2": 168,
+        "evolution_z_scale3": 252,
+        "evolution_x_scale3": 252,
+        "calibration_ghz_z": 4,
+        "calibration_plus_x": 0,
+        "witness_ghz_scale2": 8,
+        "witness_ghz_scale3": 12
+      }
+    },
+    {
+      "phase": "replication",
+      "step_index": 0,
+      "point": [
+        1.8099999999999998,
+        1.0
+      ],
+      "ei": null,
+      "mitigated_energy": -5.420103303367318,
+      "sigma": 0.10676269640636861,
+      "exact_energy": -5.37230900650355,
+      "bar1": {
+        "bar": 0.32028808921910584,
+        "abs_error": 0.047794296863767904,
+        "precision_ok": true,
+        "passed": true
+      },
+      "ru_usage": 0.41,
+      "ru_usage_is_estimate": true,
+      "simulator_seed": 38377416,
+      "raw_energy_scale1": -3.57666015625,
+      "fallbacks": 0,
+      "mean_decay_per_unit": 0.3823367152204127,
+      "witness_ghz_mean_zz_retention": {
+        "scale1": 0.94171142578125,
+        "scale2": 0.92529296875,
+        "scale3": 0.91485595703125
+      },
+      "witness_decay_ok": true,
+      "transpiled_two_qubit_counts": {
+        "evolution_z_scale1": 84,
+        "evolution_x_scale1": 84,
+        "evolution_z_scale2": 168,
+        "evolution_x_scale2": 168,
+        "evolution_z_scale3": 252,
+        "evolution_x_scale3": 252,
+        "calibration_ghz_z": 4,
+        "calibration_plus_x": 0,
+        "witness_ghz_scale2": 8,
+        "witness_ghz_scale3": 12
+      }
+    },
+    {
+      "phase": "replication",
+      "step_index": 1,
+      "point": [
+        1.8800000000000001,
+        0.8875
+      ],
+      "ei": null,
+      "mitigated_energy": -5.437352328245181,
+      "sigma": 0.10691581323679462,
+      "exact_energy": -5.397576004604016,
+      "bar1": {
+        "bar": 0.3207474397103839,
+        "abs_error": 0.039776323641165234,
+        "precision_ok": true,
+        "passed": true
+      },
+      "ru_usage": 0.41,
+      "ru_usage_is_estimate": true,
+      "simulator_seed": 38447934,
+      "raw_energy_scale1": -3.599609375,
+      "fallbacks": 0,
+      "mean_decay_per_unit": 0.37788922260492097,
+      "witness_ghz_mean_zz_retention": {
+        "scale1": 0.945068359375,
+        "scale2": 0.93133544921875,
+        "scale3": 0.91845703125
+      },
+      "witness_decay_ok": true,
+      "transpiled_two_qubit_counts": {
+        "evolution_z_scale1": 84,
+        "evolution_x_scale1": 84,
+        "evolution_z_scale2": 168,
+        "evolution_x_scale2": 168,
+        "evolution_z_scale3": 252,
+        "evolution_x_scale3": 252,
+        "calibration_ghz_z": 4,
+        "calibration_plus_x": 0,
+        "witness_ghz_scale2": 8,
+        "witness_ghz_scale3": 12
+      }
+    },
+    {
+      "phase": "confirmation",
+      "step_index": 0,
+      "point": [
+        1.8099999999999998,
+        1.0
+      ],
+      "ei": null,
+      "mitigated_energy": -5.368361036103629,
+      "sigma": 0.11182446864635913,
+      "exact_energy": -5.37230900650355,
+      "bar1": {
+        "bar": 0.3354734059390774,
+        "abs_error": 0.003947970399921452,
+        "precision_ok": true,
+        "passed": true
+      },
+      "ru_usage": 0.41,
+      "ru_usage_is_estimate": true,
+      "simulator_seed": 39377419,
+      "raw_energy_scale1": -3.541748046875,
+      "fallbacks": 0,
+      "mean_decay_per_unit": 0.38709933572954003,
+      "witness_ghz_mean_zz_retention": {
+        "scale1": 0.9451904296875,
+        "scale2": 0.930419921875,
+        "scale3": 0.9217529296875
+      },
+      "witness_decay_ok": true,
+      "transpiled_two_qubit_counts": {
+        "evolution_z_scale1": 84,
+        "evolution_x_scale1": 84,
+        "evolution_z_scale2": 168,
+        "evolution_x_scale2": 168,
+        "evolution_z_scale3": 252,
+        "evolution_x_scale3": 252,
+        "calibration_ghz_z": 4,
+        "calibration_plus_x": 0,
+        "witness_ghz_scale2": 8,
+        "witness_ghz_scale3": 12
+      }
+    }
+  ],
+  "dry_run_base_seed": 35550123,
+  "protocol": {
+    "total_time": 1.0,
+    "dt": 0.1,
+    "scales": [
+      1,
+      2,
+      3
+    ],
+    "shots_per_circuit": 8192,
+    "variant": "exponential_123",
+    "n": 5
+  },
+  "replication": {
+    "rule": "top_distinct_by_gp_posterior_mean",
+    "count": 2,
+    "points": [
+      [
+        1.8099999999999998,
+        1.0
+      ],
+      [
+        1.8800000000000001,
+        0.8875
+      ]
+    ]
+  },
+  "recommendation": {
+    "rule": "gp_posterior_mean",
+    "point": [
+      1.8099999999999998,
+      1.0
+    ],
+    "loop_mitigated_energy": -5.489509476980221,
+    "loop_sigma": 0.11443695328685731,
+    "loop_posterior_mean": -5.453216768303997,
+    "observations_used": 9,
+    "confirmation_mitigated_energy": -5.368361036103629,
+    "confirmation_sigma": 0.11182446864635913,
+    "confirmation_bar1": {
+      "bar": 0.3354734059390774,
+      "abs_error": 0.003947970399921452,
+      "precision_ok": true,
+      "passed": true
+    }
+  },
+  "scoring": {
+    "grid_shape": [
+      41,
+      37
+    ],
+    "grid_optimum_point": [
+      2.02,
+      1.0
+    ],
+    "grid_optimum_exact_energy": -5.455501932824232,
+    "recommendation_rule": "gp_posterior_mean",
+    "recommended_point": [
+      1.8099999999999998,
+      1.0
+    ],
+    "recommended_mitigated_energy": -5.489509476980221,
+    "recommended_posterior_mean": -5.453216768303997,
+    "recommended_exact_energy": -5.37230900650355,
+    "bar1_all_passed": true,
+    "bar2": {
+      "gap": 0.08319292632068187,
+      "tolerance": 0.15,
+      "passed": true
+    },
+    "n_evaluations": 10,
+    "total_ru_usage": 4.1,
+    "ru_usage_complete": true,
+    "ru_budget": 4.1,
+    "within_ru_budget": true
+  }
+}
