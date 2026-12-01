@@ -211,9 +211,10 @@ that blind draws do not reach the energies the loop reports.
 diagonalization to Trotter error, the exact and MPS energy
 evaluators agree to machine precision on identical states, and
 the zero-noise trajectory path reproduces the noiseless energy
-exactly. Tests: 37 pass under the core install; the 4 Qiskit
+exactly. Tests: 40 pass under the core install; the 4 Qiskit
 backend tests are part of that count, skip when the extra is
-not installed, and pass when it is.
+not installed, and pass when it is. The count includes the 3
+register regression tests for the hardware runner.
 
 ## Claims and proofs
 
