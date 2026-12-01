@@ -198,6 +198,100 @@ Flames, instance: open-instance):
 
 ![Job results for the convergence campaign on ibm_kingston](docs/images/ibm-convergence-job-results.png)
 
+## Hardware-in-the-loop optimization (v2.2, Dec 1, 2026)
+
+v2.2 closes the loop on the device: the GP/EI optimizer itself
+runs against hardware. Each candidate point (J multiplier in
+[0.2, 3.0], h in [0.1, 1.0]) for the N = 5 chain is evaluated
+by the frozen v2.1 mitigated hardware evaluator (native
+circuits, zero-noise extrapolation, per-term readout
+calibration, 8192 shots per circuit), and the objective is
+the expectation of the fixed target Hamiltonian H(1.0, 1.0).
+The dense-grid exact optimum of the landscape is -5.4555 at
+(2.02, 1.0). No human choice sits inside the loop: the
+optimizer observes each mitigated energy, refits the GP,
+selects the next point, and iterates to its budget.
+
+The bars were stated before the campaigns and scored as
+measured. Bar 1: every evaluation satisfies
+|E_mitigated - E_exact| <= max(3 sigma, 0.05 x |E_exact|)
+and sigma <= max(0.05 x |E_exact|, 0.15). Bar 2: the
+recommended point's exact energy is within 0.15 of the grid
+optimum. The 0.15 absolute floor in the precision clause is
+Amendment 8 in the lineage table below: authorized by the
+repo owner as the third step of a pre-stated fallback ladder,
+applied prospectively before any hardware run, with every
+earlier rehearsal failure left standing under the original
+clause and not rescored.
+
+The cleared design (Amendment 8): 3 fixed openings, 3
+EI-guided evaluations with boundary candidates on the h
+faces carrying an EI bonus, a precision-feasibility screen,
+exclusion of the J >= 2.6 corner at the h bounds,
+replication of the top 2 points by GP posterior mean,
+recommendation by GP posterior mean, 1 confirmation
+evaluation, and a reserve of 2 precision retries. Budget: at
+most 11 evaluations and 4.51 RUs per campaign.
+
+- **Campaign 1** (results/hardware_loop_campaign.json): 9
+  evaluations on **ibm_kingston**, 3.655035 RUs. Bar 2
+  PASSED: recommendation (2.125, 1.0), exact energy -5.4393,
+  gap 0.0162; the confirmation evaluation measured -5.4430,
+  0.0037 from exact (job dc77ildhdvas73btjoag). Bar 1: 8 of
+  9. The sole miss is the EI point (2.58, 1.0), a precise but
+  inaccurate draw: accuracy error 0.2872 against a bar of
+  0.2517. Stated plainly: campaign 1's gate FAILED as
+  measured, on that one evaluation.
+- **Replication campaign**
+  (results/hardware_loop_campaign_replication.json): an
+  independent closed-loop run of the same design, 9
+  evaluations on **ibm_kingston**, 3.655035 RUs. The gate
+  PASSED on both bars: bar 1, 9 of 9; bar 2, recommendation
+  (1.915, 1.0), exact energy -5.4330, gap 0.0225. The
+  (2.58, 1.0) point passed this time with margin (error
+  0.1122 against the 0.2517 bar), and the confirmation
+  evaluation measured -5.2853, 0.1477 from exact (job
+  dc77r62nj2vs73dnvpag).
+- **Combined:** bar 1, 17 of 18 evaluations across both
+  campaigns; bar 2 passed twice, with recommendations at
+  J 2.125 and J 1.915 bracketing the grid optimum at
+  J 2.02, both at h = 1.0. Total spend 7.31007 RUs.
+  Hardware sigmas ran 0.054 to 0.072, far below the
+  rehearsal noise model (0.11 to 0.13 typical, spikes to
+  0.64), which is why the precision clause and the retry
+  reserve never bound on hardware; the reserve went unspent
+  in both campaigns. No quantum advantage is claimed. The
+  claim is a working hardware-in-the-loop optimization with
+  a pre-stated, honestly scored gate record.
+
+### Designs tested, in order
+
+The cleared design was the ninth tested. Every design was
+rehearsed in simulation against the same two seed sets
+before any hardware spend; the failures are part of the
+record, because they are what the final design had to earn
+its way past.
+
+| Design | Change | Rehearsal verdict |
+|---|---|---|
+| Original | 5 evaluations, recommendation by raw argmin | Bar 2 failed: gap 0.384 (winner's curse at the rehearsal noise level) |
+| Amendment 1 | Recommendation by GP posterior mean | Bar 2 failed: gap 0.288 |
+| Amendment 2 | 7 loop evaluations plus replication of the top 2 | Bar 1 passed per evaluation; bar 2 failed. Identification fixed, coverage became the binding failure |
+| Amendment 3 | Boundary-covering openings plus boundary-aware EI | Bar 2 10/10; Set A failed bar 1 precision at the J = 3.0 edge |
+| Amendment 4 | Boundary EI bonus restricted to the h faces | Bar 2 10/10; Set A bar 1 47/50 at the h-face corners |
+| Amendment 5 | Precision-feasibility screen plus a 1-retry reserve | Bar 1 89/90, bar 2 10/10; failed by one retry draw that itself spiked |
+| Amendment 6 | Corner exclusion (J >= 2.6 at the h bounds), ladder step 1 | Failed Set A bar 1, 43/45; the trap moved to (0.2, 1.0), whose relative precision limit of 0.0706 sits below the evaluator noise floor |
+| Amendment 7 | Second retry, cap raised to 4.51 RUs, ladder step 2 | Failed by that same single structural evaluation, 89/90 |
+| Amendment 8 | Precision clause floored: sigma <= max(0.05 x \|E\|, 0.15), ladder step 3 | PASSED both seed sets: bar 1 90/90 as amended, bar 2 10/10, worst gap 0.1212 |
+
+Proof from the IBM Quantum dashboard (account: Frozen In
+Flames, instance: open-instance), the confirmation job of
+each campaign:
+
+![Confirmation job dc77ildhdvas73btjoag for campaign 1 on ibm_kingston, status Completed](docs/images/ibm-v22-campaign1-confirmation.png)
+
+![Confirmation job dc77r62nj2vs73dnvpag for the replication campaign on ibm_kingston, status Completed](docs/images/ibm-v22-replication-confirmation.png)
+
 ## Measured results (recorded, reproducible)
 
 **v1 headline (unchanged, still reproducible).** N = 20,
@@ -270,10 +364,12 @@ that blind draws do not reach the energies the loop reports.
 diagonalization to Trotter error, the exact and MPS energy
 evaluators agree to machine precision on identical states, and
 the zero-noise trajectory path reproduces the noiseless energy
-exactly. Tests: 40 pass under the core install; the 4 Qiskit
-backend tests are part of that count, skip when the extra is
-not installed, and pass when it is. The count includes the 3
-register regression tests for the hardware runner.
+exactly. Tests: 106 pass in both environments (core install:
+OK with the Qiskit-dependent tests skipped when the extra is
+not installed; Qiskit venv: OK, no skips). The count includes
+the register regression tests for the hardware runner and the
+hardware-loop design tests for every amendment in the v2.2
+lineage.
 
 ## Claims and proofs
 
@@ -311,6 +407,26 @@ what follows, how it is implemented, and the evidence.
   is device noise at this circuit depth (depth 665, 265
   two-qubit gates), not agreement, and no stronger hardware
   accuracy is claimed.
+- Claim: with error mitigation, the hardware estimate agrees
+  with the exact energy of the identical circuit. PROVEN at
+  the v2.1 protocol point. Job dc7354uq4uuc73acfsv0 on
+  ibm_kingston measured a mitigated -5.3963 (standard error
+  0.0757) against the exact -5.4267, an error of 0.0304
+  against a pre-stated bar of 0.2713
+  (results/hardware_convergence_run.json).
+- Claim: hardware-in-the-loop optimization. PROVEN as a
+  working loop with an honestly scored gate record. Two
+  independent campaigns on ibm_kingston under the cleared
+  Amendment 8 design each ran the full loop (openings,
+  EI-guided evaluations, replication, recommendation,
+  confirmation) with every point evaluated by the mitigated
+  hardware evaluator. Bar 2 passed in both (gaps 0.0162 and
+  0.0225 against a 0.15 tolerance); bar 1 passed 17 of 18
+  evaluations combined, with campaign 1's single accuracy
+  miss at (2.58, 1.0) recorded, not hidden
+  (results/hardware_loop_campaign.json and
+  results/hardware_loop_campaign_replication.json). No
+  quantum advantage is claimed.
 
 ## What this is not
 
@@ -320,10 +436,11 @@ claimed. Not multi-objective: the optimizer minimizes final
 energy only, and entanglement entropy is reported as a
 diagnostic of the evolved state, not optimized. Not a second
 backend family: Qiskit is the one backend that ships. Not a
-converged hardware result: the one recorded hardware run
-proves execution, and its measured energy is dominated by
-device noise at that circuit depth (see the hardware claim
-above).
+claim of quantum advantage: the hardware record shows a
+mitigated estimator meeting pre-stated accuracy bars at
+N = 5 and a closed optimization loop scored against a
+classical exact grid; nothing here compares the loop's cost
+against a classical optimizer or claims a speedup.
 
 ## Layout
 

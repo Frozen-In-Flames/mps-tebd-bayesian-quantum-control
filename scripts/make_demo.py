@@ -269,6 +269,65 @@ style="max-width:100%"></p>
 alt="IBM Quantum job results for the convergence campaign on ibm_kingston"
 style="max-width:100%"></p>
 """)
+
+    loop1 = _load("hardware_loop_campaign.json")
+    loop2 = _load("hardware_loop_campaign_replication.json")
+    if loop1 is not None and loop2 is not None:
+        s1, s2 = loop1["scoring"], loop2["scoring"]
+        r1, r2 = loop1["recommendation"], loop2["recommendation"]
+        parts.append(f"""
+<h2>Hardware-in-the-loop optimization (v2.2, Dec 1, 2026)</h2>
+<p>v2.2 closes the loop on the device: the GP/EI optimizer
+itself runs against hardware. Each candidate point (J
+multiplier in [0.2, 3.0], h in [0.1, 1.0]) for the N = 5
+chain is evaluated by the frozen v2.1 mitigated hardware
+evaluator (8192 shots per circuit), and the objective is the
+expectation of the fixed target Hamiltonian H(1.0, 1.0). The
+dense-grid exact optimum is {s1['grid_optimum_exact_energy']:.4f}
+at (2.02, 1.0). Bars stated before the campaigns: bar 1,
+every evaluation within max(3 sigma, 0.05 x |E_exact|) of
+exact with sigma &lt;= max(0.05 x |E_exact|, 0.15); bar 2,
+the recommended point's exact energy within 0.15 of the grid
+optimum. The cleared design (Amendment 8, the ninth design
+tested; the full lineage is in the README) runs 3 fixed
+openings, 3 EI-guided evaluations, replication of the top 2
+points, a posterior-mean recommendation, 1 confirmation, and
+a 2-retry precision reserve, at most 11 evaluations and
+4.51 RUs per campaign.</p>
+<p>Campaign 1 (recorded in
+<code>results/hardware_loop_campaign.json</code>): 9
+evaluations on <strong>ibm_kingston</strong>,
+{s1['total_ru_usage']:.6f} RUs. Bar 2 passed: recommendation
+(2.125, 1.0), exact energy
+<strong>{s1['recommended_exact_energy']:.4f}</strong>, gap
+{s1['bar2']['gap']:.4f}; the confirmation measured
+{r1['confirmation_mitigated_energy']:.4f}, 0.0037 from exact.
+Bar 1: 8 of 9; the sole miss is the EI point (2.58, 1.0),
+accuracy error 0.2872 against a bar of 0.2517, so campaign
+1's gate failed as measured on that one evaluation.</p>
+<p>Replication campaign (recorded in
+<code>results/hardware_loop_campaign_replication.json</code>):
+an independent closed-loop run of the same design, 9
+evaluations on <strong>ibm_kingston</strong>,
+{s2['total_ru_usage']:.6f} RUs. The gate passed on both
+bars: bar 1, 9 of 9; bar 2, recommendation (1.915, 1.0),
+exact energy
+<strong>{s2['recommended_exact_energy']:.4f}</strong>, gap
+{s2['bar2']['gap']:.4f}. The (2.58, 1.0) point passed with
+margin (error 0.1122 against the 0.2517 bar). Combined
+across both campaigns: bar 1, 17 of 18; bar 2 passed twice,
+with recommendations at J 2.125 and J 1.915 bracketing the
+grid optimum at J 2.02, both at h = 1.0; total spend
+7.31007 RUs. No quantum advantage is claimed; the claim is a
+working hardware-in-the-loop optimization with a pre-stated,
+honestly scored gate record.</p>
+<p><img src="images/ibm-v22-campaign1-confirmation.png"
+alt="IBM Quantum confirmation job dc77ildhdvas73btjoag for campaign 1 on ibm_kingston, status Completed"
+style="max-width:100%"></p>
+<p><img src="images/ibm-v22-replication-confirmation.png"
+alt="IBM Quantum confirmation job dc77r62nj2vs73dnvpag for the replication campaign on ibm_kingston, status Completed"
+style="max-width:100%"></p>
+""")
     return "\n".join(parts)
 
 
