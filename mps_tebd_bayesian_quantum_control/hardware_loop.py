@@ -147,6 +147,32 @@ precision_failure). Total stays at most 10 evaluations
 and 4.1 RUs; an unspent reserve leaves a 9-evaluation
 run, with the RU total recorded as measured.
 
+Amendment 6 (design sheet, Nov 30, 2026, ladder step 1
+of Aries's ordered fallback authorization of 23:43 CST,
+after the Amendment 5 gate failed on Set A bar 1 alone,
+bar 1 of record 89 of 90, bar 2 10 of 10 for the third
+consecutive amendment): the remaining failure mode is
+confined to one named point class, the J-upper corners
+of the h faces, above all (3.0, 1.0), where the
+evaluator's sigma is heavy-tailed enough that two
+consecutive draws can both spike past the precision
+limit (Amendment 5 seed 4: 0.2474, then the retry's
+0.4887, against 0.2305), and every bar 1 failure since
+Amendment 3 sits at that corner or on the J = 3.0 face.
+The corner's exact energy is -4.6091, far from the
+optimum, and no winning recommendation in any amendment
+has used J above 2.3. Only the acquisition's candidate
+set changes: candidates with J at or above
+CORNER_TRAP_J_MIN = 2.6 and h at a bound are removed
+from selection (corner_trap_mask), ahead of and with
+precedence over the Amendment 5 screen; only if the
+removal emptied the candidate set would the Amendment 5
+behavior apply unchanged, and that fallback is recorded
+when it occurs. A trap point can therefore never be
+evaluated at all. Bars, budget, evaluator, openings,
+screen, retry reserve, recommendation rule, and
+replication round are unchanged.
+
 Bars, stated in the design sheet before any run: bar 1,
 per evaluation,
 |E_mit - E_exact(point)| <= max(3 sigma, 0.05 |E_exact|)
@@ -186,6 +212,7 @@ TOTAL_EVALUATIONS = (
 )
 PRECISION_FRACTION = 0.05
 PRECISION_NOISE_FLOOR = 0.13
+CORNER_TRAP_J_MIN = 2.6
 BAR2_TOLERANCE = 0.15
 RU_BUDGET = 4.1
 XI = 0.01
@@ -260,6 +287,32 @@ def boundary_bonus_mask(candidates, bounds=BOUNDS):
     points = np.asarray(candidates, dtype=float)
     h_lo, h_hi = (float(v) for v in bounds[1])
     return (points[:, 1] == h_lo) | (points[:, 1] == h_hi)
+
+
+def corner_trap_mask(points, bounds=BOUNDS):
+    """Which candidates Amendment 6 removes from selection.
+
+    The trap is the J-upper corner strip of the h faces:
+    J at or above CORNER_TRAP_J_MIN with h at its lower or
+    upper bound. Every bar 1 failure since Amendment 3 sits
+    at (3.0, 1.0) or on the J = 3.0 face, where the frozen
+    evaluator's sigma is heavy-tailed (draws of 0.6390 and
+    0.4887 against a precision limit of 0.2305 in the
+    Amendment 4 and 5 records), while the corner's exact
+    energy, -4.6091, is far from the grid optimum -5.4555
+    and no winning recommendation in any amendment has
+    used J above 2.3. The h comparison uses a small
+    tolerance because the interior EI grid reaches the
+    bounds through the GP's unscaling rather than by
+    construction; the boundary candidates carry the exact
+    bound floats and match either way.
+    """
+    pts = np.asarray(points, dtype=float)
+    h_lo, h_hi = (float(v) for v in bounds[1])
+    on_h_bound = (np.abs(pts[:, 1] - h_lo) <= 1e-9) | (
+        np.abs(pts[:, 1] - h_hi) <= 1e-9
+    )
+    return (pts[:, 0] >= CORNER_TRAP_J_MIN) & on_h_bound
 
 
 def evaluation_parameters(point):
@@ -387,7 +440,20 @@ def propose_next_point_detailed(points, energies, sigmas,
     exists; if every candidate is infeasible, the
     unscreened argmax is selected and the screen is
     recorded as exhausted, so the screen can never stall
-    the loop. Returns a dict with the chosen point, its
+    the loop.
+
+    Amendment 6 corner exclusion: candidates in the
+    J-upper corner strip of the h faces (corner_trap_mask:
+    J >= CORNER_TRAP_J_MIN with h at a bound) are removed
+    from selection before the screen applies, and stay
+    removed even when the screen is exhausted over the
+    surviving set; only if the removal emptied the
+    candidate set entirely does the Amendment 5 behavior
+    apply unchanged, recorded as the exclusion's
+    fallback_to_amendment5 flag. The screen record's
+    "corner_exclusion" entry states how many candidates
+    were removed and whether the unscreened argmax sat in
+    the trap. Returns a dict with the chosen point, its
     raw (unadjusted) EI, and a "screen" record stating
     the chosen candidate's posterior mean and feasibility
     and, when the screen acted, the unscreened argmax it
@@ -426,14 +492,34 @@ def propose_next_point_detailed(points, energies, sigmas,
     feasible = (
         PRECISION_FRACTION * np.abs(all_mu) >= PRECISION_NOISE_FLOOR
     )
+    trap = corner_trap_mask(all_points, bounds)
+    surviving = ~trap
     unscreened = int(np.argmax(all_scores))
-    if bool(feasible.any()):
+    selectable = feasible & surviving
+    trap_fallback = False
+    if bool(selectable.any()):
+        masked = np.where(selectable, all_scores, -np.inf)
+        index = int(np.argmax(masked))
+        exhausted = False
+    elif bool(surviving.any()):
+        # Every surviving candidate is precision-infeasible:
+        # the screen is exhausted over the surviving set,
+        # and the trap stays excluded (Amendment 6 takes
+        # precedence over the screen's fallback).
+        masked = np.where(surviving, all_scores, -np.inf)
+        index = int(np.argmax(masked))
+        exhausted = True
+    elif bool(feasible.any()):
+        # The removal emptied the candidate set: the
+        # Amendment 5 behavior applies unchanged.
         masked = np.where(feasible, all_scores, -np.inf)
         index = int(np.argmax(masked))
         exhausted = False
+        trap_fallback = True
     else:
         index = unscreened
         exhausted = True
+        trap_fallback = True
     changed = bool(index != unscreened)
     screen = {
         "noise_floor": PRECISION_NOISE_FLOOR,
@@ -452,6 +538,12 @@ def propose_next_point_detailed(points, energies, sigmas,
         "unscreened_posterior_mean": (
             float(all_mu[unscreened]) if changed else None
         ),
+        "corner_exclusion": {
+            "j_min": CORNER_TRAP_J_MIN,
+            "excluded_count": int(trap.sum()),
+            "unscreened_in_trap": bool(trap[unscreened]),
+            "fallback_to_amendment5": trap_fallback,
+        },
     }
     return {
         "point": tuple(float(v) for v in all_points[index]),
@@ -492,7 +584,7 @@ def new_record(mode):
         "total_evaluations": TOTAL_EVALUATIONS,
         "ru_budget": RU_BUDGET,
         "sampling_design": {
-            "amendment": 5,
+            "amendment": 6,
             "opening_points": [
                 [float(v) for v in p] for p in opening_points()
             ],
@@ -505,6 +597,10 @@ def new_record(mode):
                 "openings_screened": False,
             },
             "precision_retry_reserve": N_RETRY_RESERVE,
+            "corner_exclusion": {
+                "j_min": CORNER_TRAP_J_MIN,
+                "h_at_bound": True,
+            },
         },
         "retry_reserve_state": {
             "count": N_RETRY_RESERVE,
@@ -720,6 +816,11 @@ def run_loop(evaluate, exact_energy, record, save=None,
     loop reads (history, GP fits, scoring) and the failed
     draw stays in the record marked superseded_by_retry.
     The confirmation is never retried.
+
+    Amendment 6: EI proposals additionally go through the
+    corner exclusion (corner_trap_mask): a trap point is
+    never proposed, so it can never be evaluated,
+    replicated, or recommended.
     """
     if budget < N_OPENING:
         raise ValueError("budget must cover the opening points")

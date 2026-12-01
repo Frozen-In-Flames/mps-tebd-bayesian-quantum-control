@@ -17,7 +17,12 @@ its two failing proposals. Amendment 5 (the
 precision-feasibility screen and the single precision-retry
 reserve, loop phase trimmed to 6) is covered by screen
 tests on constructed histories and retry tests on a
-sigma-scripted evaluator.
+sigma-scripted evaluator. Amendment 6 (ladder step 1: the
+J-upper corner strip of the h faces removed from the
+acquisition candidate set) is covered by mask tests, by
+replays on the recorded histories whose Amendment 4/5
+winner was the trap corner itself, and by a full-run
+exclusion test.
 """
 
 import copy
@@ -368,10 +373,14 @@ class TestAmendment3Sampling(unittest.TestCase):
         self.assertEqual(hl.TOTAL_EVALUATIONS, 10)
         self.assertEqual(hl.RU_BUDGET, 4.1)
         record = hl.new_record("test")
-        self.assertEqual(record["sampling_design"]["amendment"], 5)
+        self.assertEqual(record["sampling_design"]["amendment"], 6)
         self.assertEqual(
             record["sampling_design"]["boundary_ei_bonus_faces"],
             "h_only",
+        )
+        self.assertEqual(
+            record["sampling_design"]["corner_exclusion"],
+            {"j_min": hl.CORNER_TRAP_J_MIN, "h_at_bound": True},
         )
         self.assertEqual(
             record["sampling_design"]["opening_points"],
@@ -476,9 +485,24 @@ class TestAmendment4BonusRestriction(unittest.TestCase):
             0.11587489187277504,
             0.11213389635843739,
         ]
-        point, ei = hl.propose_next_point(points, energies, sigmas)
-        self.assertEqual(point, (3.0, 1.0))
-        self.assertAlmostEqual(ei, 4.506931e-04, delta=1e-9)
+        # Under Amendments 4 and 5 this history's winner
+        # was the h-face corner (3.0, 1.0) (EI 4.506931e-04,
+        # the value pinned here before). Amendment 6
+        # removes that corner from the candidate set: it is
+        # the unscreened argmax, recorded as in the trap,
+        # and the proposal moves to the best surviving
+        # candidate, the opposite corner (0.2, 1.0).
+        proposal = hl.propose_next_point_detailed(
+            points, energies, sigmas
+        )
+        self.assertEqual(proposal["point"], (0.2, 1.0))
+        self.assertAlmostEqual(
+            proposal["ei"], 3.989064e-04, delta=1e-9
+        )
+        exclusion = proposal["screen"]["corner_exclusion"]
+        self.assertTrue(exclusion["unscreened_in_trap"])
+        self.assertFalse(exclusion["fallback_to_amendment5"])
+        self.assertTrue(proposal["screen"]["changed_selection"])
 
     def test_replay_seed4_failing_proposal_not_reselected(self):
         # The 3 openings plus the first EI point recorded
@@ -502,9 +526,21 @@ class TestAmendment4BonusRestriction(unittest.TestCase):
             0.10214739012108719,
             0.10013302868506564,
         ]
-        point, ei = hl.propose_next_point(points, energies, sigmas)
-        self.assertEqual(point, (3.0, 1.0))
-        self.assertAlmostEqual(ei, 4.361207e-11, delta=1e-14)
+        # As in the seed 1 replay: the Amendment 4 winner
+        # on this history was the corner (3.0, 1.0) (EI
+        # 4.361207e-11); Amendment 6 excludes it, and the
+        # proposal moves to (2.58, 0.1), just inside the
+        # trap's J threshold on the h lower face.
+        proposal = hl.propose_next_point_detailed(
+            points, energies, sigmas
+        )
+        self.assertEqual(proposal["point"], (2.58, 0.1))
+        self.assertAlmostEqual(
+            proposal["ei"], 4.186851e-11, delta=1e-14
+        )
+        exclusion = proposal["screen"]["corner_exclusion"]
+        self.assertTrue(exclusion["unscreened_in_trap"])
+        self.assertFalse(exclusion["fallback_to_amendment5"])
 
 
 class ScriptedSigmaEvaluator:
@@ -584,9 +620,14 @@ class TestAmendment5ScreenAndRetry(unittest.TestCase):
         # All-shallow history: the GP posterior mean sits
         # near -1 everywhere, so every candidate's
         # precision limit is below the floor and the screen
-        # is exhausted; the selection is then exactly the
-        # unscreened argmax (recovered here by zeroing the
-        # floor, which makes every candidate feasible).
+        # is exhausted over the surviving set. Under
+        # Amendment 5 the selection was then exactly the
+        # unscreened argmax; on this history that argmax is
+        # (2.72, 1.0), which Amendment 6 excludes as a trap
+        # point, so the selection is the best surviving
+        # candidate, (2.58, 1.0), and the floor-zeroed call
+        # (every candidate feasible, the same exclusion
+        # applied) selects it too.
         points = [(0.9, 0.325), (1.6, 1.0), (2.3, 1.0)]
         energies = [-1.02, -0.98, -1.05]
         sigmas = [0.12] * 3
@@ -595,8 +636,14 @@ class TestAmendment5ScreenAndRetry(unittest.TestCase):
         )
         screen = proposal["screen"]
         self.assertTrue(screen["exhausted"])
-        self.assertFalse(screen["changed_selection"])
         self.assertFalse(screen["feasible"])
+        self.assertAlmostEqual(screen["unscreened_point"][0], 2.72)
+        self.assertEqual(screen["unscreened_point"][1], 1.0)
+        self.assertTrue(
+            screen["corner_exclusion"]["unscreened_in_trap"]
+        )
+        self.assertTrue(screen["changed_selection"])
+        self.assertEqual(proposal["point"], (2.58, 1.0))
         saved = hl.PRECISION_NOISE_FLOOR
         try:
             hl.PRECISION_NOISE_FLOOR = 0.0
@@ -744,6 +791,107 @@ class TestAmendment5ScreenAndRetry(unittest.TestCase):
             any(e.get("is_retry") for e in record["evaluations"])
         )
         self.assertFalse(record["retry_reserve_state"]["used"])
+
+
+class TestAmendment6CornerExclusion(unittest.TestCase):
+    """Amendment 6 (ladder step 1): the corner trap is excluded."""
+
+    def test_trap_mask_marks_only_the_corner_strip(self):
+        candidates = [
+            (3.0, 1.0), (2.6, 1.0), (2.62, 0.1), (2.66, 1.0),
+            (2.59, 1.0), (3.0, 0.865), (2.3, 1.0), (0.2, 1.0),
+            (3.0, 0.55),
+        ]
+        self.assertEqual(
+            hl.corner_trap_mask(candidates).tolist(),
+            [True, True, True, True,
+             False, False, False, False, False],
+        )
+        # On the full boundary candidate set the strip is
+        # the J >= 2.6 ends of the two h faces (plus their
+        # corner instances on the J faces); the openings
+        # are never in the trap.
+        boundary = hl.boundary_candidates()
+        mask = hl.corner_trap_mask(boundary)
+        self.assertTrue(bool(mask.any()))
+        for point, flagged in zip(boundary, mask):
+            if flagged:
+                self.assertGreaterEqual(
+                    point[0], hl.CORNER_TRAP_J_MIN
+                )
+                self.assertIn(point[1], hl.BOUNDS[1])
+        for point in hl.opening_points():
+            self.assertFalse(
+                bool(hl.corner_trap_mask([point])[0])
+            )
+
+    def test_trap_stays_excluded_when_the_screen_is_exhausted(self):
+        # The Amendment 5 seed 1 openings, whose EI winner
+        # is the trap corner (3.0, 1.0). With the noise
+        # floor raised past every candidate's precision
+        # limit, the screen is exhausted; Amendment 6 still
+        # excludes the trap, so the selection is the best
+        # surviving candidate, not the unscreened argmax.
+        points = [
+            (0.8999999999999999, 0.325),
+            (1.5999999999999999, 1.0),
+            (2.3, 1.0),
+        ]
+        energies = [
+            -5.0849247225982905,
+            -5.29282594821219,
+            -5.370517492261019,
+        ]
+        sigmas = [
+            0.11084632212764187,
+            0.11587489187277504,
+            0.11213389635843739,
+        ]
+        saved = hl.PRECISION_NOISE_FLOOR
+        try:
+            hl.PRECISION_NOISE_FLOOR = 10.0
+            proposal = hl.propose_next_point_detailed(
+                points, energies, sigmas
+            )
+        finally:
+            hl.PRECISION_NOISE_FLOOR = saved
+        screen = proposal["screen"]
+        self.assertTrue(screen["exhausted"])
+        self.assertTrue(
+            screen["corner_exclusion"]["unscreened_in_trap"]
+        )
+        self.assertFalse(
+            screen["corner_exclusion"]["fallback_to_amendment5"]
+        )
+        self.assertFalse(bool(
+            hl.corner_trap_mask([proposal["point"]])[0]
+        ))
+
+    def test_full_run_never_evaluates_a_trap_point(self):
+        record = hl.new_record("test")
+        hl.run_loop(
+            FakeEvaluator(), bowl, record, save=lambda rec: None
+        )
+        self.assertEqual(
+            record["sampling_design"]["amendment"], 6
+        )
+        for entry in record["evaluations"]:
+            self.assertFalse(
+                bool(hl.corner_trap_mask([entry["point"]])[0]),
+                f"trap point evaluated: {entry['point']}",
+            )
+        ei_entries = [
+            e for e in record["evaluations"]
+            if e["phase"] == "ei_guided"
+        ]
+        self.assertEqual(len(ei_entries), 3)
+        for entry in ei_entries:
+            self.assertIn("corner_exclusion", entry["screen"])
+            self.assertGreater(
+                entry["screen"]["corner_exclusion"]
+                ["excluded_count"],
+                0,
+            )
 
 
 class TestRecommendationRule(unittest.TestCase):

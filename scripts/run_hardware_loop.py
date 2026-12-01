@@ -37,11 +37,14 @@ replication round plus 1 confirmation plus a 1-evaluation
 precision-retry reserve, at most 10 evaluations and at
 most 4.1 RUs total. Sampling design (Amendment 3, bonus
 restricted by Amendment 4, screening and retry added by
-Amendment 5): the 6 loop evaluations open with 3 fixed
+Amendment 5, corner trap excluded by Amendment 6): the 6 loop evaluations open with 3 fixed
 points, two of them on the h = 1.0 boundary, and the EI
 candidate set includes the faces of the bounds box with
 a selection bonus that applies only to the h faces
-(J-face candidates compete at raw EI); EI proposals are
+(J-face candidates compete at raw EI); candidates with
+J >= 2.6 and h at a bound are removed from selection
+(the Amendment 6 corner exclusion, ladder step 1 of
+Aries's Nov 30, 2026 fallback authorization); EI proposals are
 screened for precision feasibility (a candidate whose
 0.05 x |GP posterior mean| falls below the 0.13 noise
 floor is not selected while a feasible candidate
