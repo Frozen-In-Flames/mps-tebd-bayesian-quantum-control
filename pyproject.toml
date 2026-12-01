@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mps-tebd-bayesian-quantum-control"
-version = "2.3.0"
+version = "2.3.1"
 description = "MPS/TEBD simulator of a 1D transverse-field Ising chain with Pauli noise channels, closed in a Gaussian Process / Expected Improvement loop that tunes a parameter vector, with an optional Qiskit backend."
 readme = "README.md"
 license = { text = "Apache-2.0" }

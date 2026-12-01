@@ -1551,6 +1551,18 @@ function colormap(stops, t){
   }
   return hexRgb(stops[stops.length-1][1]);
 }
+// Plot padding in canvas pixels. The data range maps into
+// the canvas inset by this margin on every side, so a
+// marker centered on a boundary value (the h = 1.0 optimum
+// star, the boundary measurement dots, the next-point ring)
+// keeps its full extent inside the panel instead of being
+// clipped in half by the panel edge. 18 px clears the
+// largest marker extent (the 14 px next-point crosshair)
+// with room to spare: 3.6% of the 500 px panel width,
+// 5.3% of the 340 px panel height. The padded corners are
+// still exactly the data bounds, so the axis labels stay
+// correct about the data coordinates.
+const PADX = 18, PADY = 18;
 function drawHeat(canvas, J, h, values, vmin, vmax, stops){
   const nx = J.length, ny = h.length;
   const off = document.createElement('canvas');
@@ -1571,12 +1583,13 @@ function drawHeat(canvas, J, h, values, vmin, vmax, stops){
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingEnabled = true;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(off, 0, 0, canvas.width, canvas.height);
+  ctx.drawImage(off, PADX, PADY, canvas.width - 2 * PADX,
+                canvas.height - 2 * PADY);
   return ctx;
 }
 function xy(canvas, J, h){
-  return [ (J - 0.2) / 2.8 * canvas.width,
-           (1 - (h - 0.1) / 0.9) * canvas.height ];
+  return [ PADX + (J - 0.2) / 2.8 * (canvas.width - 2 * PADX),
+           PADY + (1 - (h - 0.1) / 0.9) * (canvas.height - 2 * PADY) ];
 }
 function markers(ctx, canvas, campaign, state){
   const evals = campaign.evals;
