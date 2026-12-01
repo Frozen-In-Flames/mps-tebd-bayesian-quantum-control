@@ -1,0 +1,164 @@
+{
+  "mode": "hardware",
+  "job_id": "dc7354uq4uuc73acfsv0",
+  "backend": "<IBMBackend('ibm_kingston')>",
+  "qubit_chain": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "transpiled_two_qubit_counts": {
+    "evolution_z_scale1": 84,
+    "evolution_x_scale1": 84,
+    "evolution_z_scale2": 168,
+    "evolution_x_scale2": 168,
+    "evolution_z_scale3": 252,
+    "evolution_x_scale3": 252,
+    "calibration_ghz_z": 4,
+    "calibration_plus_x": 0,
+    "witness_ghz_scale2": 8,
+    "witness_ghz_scale3": 12
+  },
+  "job_metrics": {
+    "caller": "qiskit",
+    "qiskit_version": "qiskit_ibm_runtime-0.52.1,qiskit-2.6.2*,qiskit_aer-0.18.4",
+    "timestamps": {
+      "created": "2026-12-01T02:36:03.359772Z",
+      "finished": "2026-12-01T02:36:35.106857Z",
+      "running": "2026-12-01T02:36:04.595109Z"
+    },
+    "usage": {
+      "qpu_charge_time_seconds": 25,
+      "value": 0.406115,
+      "unit": "resource_units",
+      "status": "complete",
+      "details": [
+        {
+          "value": 0.406115,
+          "unit": "resource_units",
+          "metric": {
+            "id": "caffe3ca-729c-5750-8777-df63bbf8bfd9",
+            "value": 25
+          }
+        }
+      ]
+    },
+    "circuits_execution_time_ns": 22026386944
+  },
+  "exact_energy_native": -5.4266756595353876,
+  "mitigated": {
+    "energy": -5.396276724927672,
+    "raw_energy_scale1": -4.356201171875,
+    "calibration_applied": true,
+    "fit": "exponential",
+    "scales": [
+      1,
+      2,
+      3
+    ],
+    "fits": {
+      "zz": [
+        {
+          "estimate": 0.6675347743619228,
+          "decay_per_unit": 0.1887908143790229,
+          "method": "exponential"
+        },
+        {
+          "estimate": 0.597901772484498,
+          "decay_per_unit": 0.14592976848060454,
+          "method": "exponential"
+        },
+        {
+          "estimate": 0.606487108242192,
+          "decay_per_unit": 0.1342654919154684,
+          "method": "exponential"
+        },
+        {
+          "estimate": 0.6653139509412708,
+          "decay_per_unit": 0.12958255742242084,
+          "method": "exponential"
+        }
+      ],
+      "x": [
+        {
+          "estimate": 0.6264686384832772,
+          "decay_per_unit": 0.20285270303940142,
+          "method": "exponential"
+        },
+        {
+          "estimate": 0.5583332002494809,
+          "decay_per_unit": 0.2090865668317115,
+          "method": "exponential"
+        },
+        {
+          "estimate": 0.5297478856823393,
+          "decay_per_unit": 0.23587314798308306,
+          "method": "exponential"
+        },
+        {
+          "estimate": 0.5239370179019615,
+          "decay_per_unit": 0.2212448265224794,
+          "method": "exponential"
+        },
+        {
+          "estimate": 0.6205523765807291,
+          "decay_per_unit": 0.19270200618979616,
+          "method": "exponential"
+        }
+      ]
+    },
+    "mean_decay_per_unit": 0.18448087586266537,
+    "fallbacks": 0
+  },
+  "mitigated_sigma_bootstrap": 0.07567192391537757,
+  "calibration": {
+    "zz": [
+      0.957763671875,
+      0.952880859375,
+      0.945068359375,
+      0.935302734375
+    ],
+    "x": [
+      0.9873046875,
+      0.993408203125,
+      0.983154296875,
+      0.994384765625,
+      0.970947265625
+    ]
+  },
+  "bar": 0.2713337829767694,
+  "abs_error_mitigated": 0.03039893460771559,
+  "precision_ok": true,
+  "passed": true,
+  "witness_ghz_mean_zz_retention": {
+    "scale1": 0.94775390625,
+    "scale2": 0.93292236328125,
+    "scale3": 0.92938232421875
+  },
+  "witness_decay_ok": true,
+  "config": {
+    "backend": "least_busy",
+    "dt": 0.05,
+    "h_field": 1.0,
+    "j0": 1.0,
+    "j_multiplier": 1.9,
+    "n": 5,
+    "shots": 1024,
+    "target_h_field": 1.0,
+    "target_j_multiplier": 1.0,
+    "total_time": 1.0
+  },
+  "protocol": {
+    "total_time": 1.0,
+    "dt": 0.1,
+    "scales": [
+      1,
+      2,
+      3
+    ],
+    "shots_per_circuit": 8192,
+    "variant": "exponential_123"
+  }
+}

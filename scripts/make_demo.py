@@ -232,6 +232,42 @@ style="max-width:100%"></p>
 <p><img src="images/ibm-hardware-job-results.png"
 alt="IBM Quantum job results histogram, output for register meas, 1024 shots"
 style="max-width:100%"></p>
+
+<h2>Hardware convergence (v2.1, Nov 30, 2026)</h2>
+<p>The v2.1 campaign asked the question the first run left
+open: with error mitigation, does the hardware estimate agree
+with the exact energy of the same circuit? The bar was stated
+before the run: |E_mitigated - E_exact| &lt;= max(3 sigma,
+0.05 x |E_exact|), with sigma &lt;= 0.05 x |E_exact| as a
+precision clause. The method: native RZZ circuits with a
+nearest-neighbor GHZ preparation, local gate folding at noise
+scales 1, 2, 3, per-term exponential extrapolation to zero
+noise, and per-term readout calibration from GHZ and all-plus
+circuits with exactly known expectations. The estimator was
+frozen by a simulation gate on independent data before any
+hardware submission.</p>
+<p>Job <code>dc7354uq4uuc73acfsv0</code> ran on
+<strong>ibm_kingston</strong> through
+<code>scripts/run_convergence_campaign.py</code> (one job, 10
+circuits, 8192 shots each; 25 s of QPU time, 0.41 RUs) and
+completed. Raw scale-1 hardware energy: -4.3562. Mitigated
+energy: <strong>-5.3963</strong> (bootstrap standard error
+0.0757) against the exact -5.4267 for the identical native
+circuit: an absolute error of 0.0304 against a bar of 0.2713.
+<strong>The bar passed as measured.</strong> The folding
+witness (GHZ retention across scales) confirms the folded
+circuits kept their amplified gate counts on the device
+(transpiled two-qubit counts 84 / 168 / 252 across scales 1 /
+2 / 3). The full record is
+<code>results/hardware_convergence_run.json</code>; the
+simulation gate record is
+<code>results/hardware_convergence_validation.json</code>.</p>
+<p><img src="images/ibm-convergence-job-detail.png"
+alt="IBM Quantum job detail for dc7354uq4uuc73acfsv0 on ibm_kingston, status Completed"
+style="max-width:100%"></p>
+<p><img src="images/ibm-convergence-job-results.png"
+alt="IBM Quantum job results for the convergence campaign on ibm_kingston"
+style="max-width:100%"></p>
 """)
     return "\n".join(parts)
 
@@ -402,13 +438,16 @@ evaluation.</figcaption></figure>
 {v2_html}
 <h2>What this is not</h2>
 <p>Not a quantum computer program: it runs on a classical machine and
-simulates a quantum system, and no quantum speedup is claimed. One
-execution on quantum hardware has happened (see the hardware run
-above); it proves execution, not a converged hardware result, and
-the measured energy is dominated by device noise at that circuit
-depth. The optimizer minimizes one objective (final energy);
-entanglement entropy is a diagnostic, not a second objective, and
-there is no multi-objective claim.</p>
+simulates a quantum system, and no quantum speedup is claimed. Two
+executions on quantum hardware have happened (see the hardware
+sections above): the first proves execution, with an energy
+dominated by device noise at that circuit depth; the second, with
+error mitigation, converged to the exact energy of its circuit
+within the pre-stated bar. Neither run claims a quantum advantage;
+the system size (N = 5) is exactly simulable classically, which is
+what makes the convergence check possible. The optimizer minimizes
+one objective (final energy); entanglement entropy is a diagnostic,
+not a second objective, and there is no multi-objective claim.</p>
 
 <p>Reproduce this run: <code>python -m
 mps_tebd_bayesian_quantum_control reproduce --config configs/headline.json

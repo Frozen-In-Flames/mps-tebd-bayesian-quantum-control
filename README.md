@@ -139,6 +139,65 @@ Flames, instance: open-instance):
 
 ![Job results histogram, output for register meas, 1024 shots](docs/images/ibm-hardware-job-results.png)
 
+## Hardware convergence (v2.1, Nov 30, 2026)
+
+The v2.1 campaign asked the question the first run left open:
+with error mitigation, does the hardware estimate agree with
+the exact energy of the same circuit? The bar was stated
+before the run and did not move: |E_mitigated - E_exact| <=
+max(3 sigma, 0.05 x |E_exact|), plus a precision clause,
+sigma <= 0.05 x |E_exact|, added after a simulation pass
+turned out to be bought by a wide error bar.
+
+- Method: the evolution rebuilt in native gates
+  (build_evolution_circuit_native: a Strang split of RX field
+  layers and RZZ bond layers, with a nearest-neighbor CNOT
+  chain GHZ preparation in place of the star preparation,
+  whose long-range gates route through SWAP chains and
+  scramble the noise scaling); zero-noise extrapolation by
+  local gate folding at scales 1, 2, 3 with per-term
+  exponential fits (zne.py); per-term readout calibration
+  from GHZ and all-plus circuits whose exact expectations
+  are 1; Pauli twirling and dynamical decoupling enabled on
+  the Sampler. The protocol and estimator variant were
+  frozen by a simulation gate (Aer, noise model matched to
+  the first run: 0.8 percent depolarizing per two-qubit
+  gate, 1 percent readout) in which the estimator was
+  selected on one dataset and graded on an independent one:
+  results/hardware_convergence_validation.json.
+- Job `dc7354uq4uuc73acfsv0` on **ibm_kingston** (least-busy
+  selection; qubit chain 0-1-2-3-4), submitted through
+  scripts/run_convergence_campaign.py: one job, 10 circuits
+  (evolution in both bases at scales 1, 2, 3; the two
+  calibration circuits; the GHZ folding witness at scales 2
+  and 3), 8192 shots per circuit. Status: DONE, 25 s of QPU
+  time, 0.41 RUs. The run record is
+  results/hardware_convergence_run.json.
+- Raw scale-1 hardware energy: -4.3562. Mitigated energy:
+  **-5.3963** (bootstrap standard error 0.0757) against the
+  exact -5.4267 of the identical native circuit, an absolute
+  error of **0.0304 against a bar of 0.2713. The bar passed
+  as measured.** The folding witness confirms the amplified
+  circuits survived on the device (transpiled two-qubit
+  counts 84 / 168 / 252 across scales 1 / 2 / 3; GHZ
+  retention decreasing across scales), and the extrapolation
+  used no fallback fits.
+- Two defects this work caught before they could reach a
+  claim: an early extrapolation returned the scale-1 value
+  instead of the zero-noise intercept, and the campaign
+  runner's first dry run transpiled at optimization level 1,
+  whose optimization loop cancels folded gate pairs; the
+  witness flagged the flat decay and the runner now
+  transpiles at level 0 on an explicit qubit chain. Both are
+  recorded in the run files and the release notes.
+
+Proof from the IBM Quantum dashboard (account: Frozen In
+Flames, instance: open-instance):
+
+![Job detail for dc7354uq4uuc73acfsv0 on ibm_kingston, status Completed](docs/images/ibm-convergence-job-detail.png)
+
+![Job results for the convergence campaign on ibm_kingston](docs/images/ibm-convergence-job-results.png)
+
 ## Measured results (recorded, reproducible)
 
 **v1 headline (unchanged, still reproducible).** N = 20,
