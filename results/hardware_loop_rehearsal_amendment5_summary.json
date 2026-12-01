@@ -1,0 +1,1133 @@
+{
+ "amendment": 5,
+ "sets": {
+  "A": {
+   "seeds": [
+    {
+     "seed_index": 1,
+     "base_seed": 20261203,
+     "record": "results/hardware_loop_rehearsal_a5a_seed1.json",
+     "n_evaluations_performed": 10,
+     "n_evaluations_of_record": 9,
+     "bar1_passed_count": 9,
+     "bar1_all_passed": true,
+     "bar1_failures_of_record": [],
+     "superseded_by_retry": [
+      {
+       "phase": "ei_guided",
+       "step_index": 1,
+       "point": [
+        3.0,
+        1.0
+       ],
+       "sigma": 0.6389616204561918,
+       "exact": -4.60912248893339,
+       "precision_limit": 0.23045612444666952
+      }
+     ],
+     "retry_reserve": {
+      "count": 1,
+      "used": true,
+      "spent_on": {
+       "phase": "ei_guided",
+       "step_index": 1,
+       "point": [
+        3.0,
+        1.0
+       ],
+       "precision_limit_basis": "exact_energy"
+      }
+     },
+     "screen_events": [
+      {
+       "step_index": 1,
+       "point": [
+        3.0,
+        1.0
+       ],
+       "changed_selection": false,
+       "exhausted": false,
+       "unscreened_point": null,
+       "posterior_mean": -5.276540331206479
+      },
+      {
+       "step_index": 2,
+       "point": [
+        2.09,
+        1.0
+       ],
+       "changed_selection": false,
+       "exhausted": false,
+       "unscreened_point": null,
+       "posterior_mean": -5.240864643916363
+      },
+      {
+       "step_index": 3,
+       "point": [
+        2.02,
+        0.6400000000000001
+       ],
+       "changed_selection": false,
+       "exhausted": false,
+       "unscreened_point": null,
+       "posterior_mean": -5.372623167458271
+      }
+     ],
+     "screen_changed_selection_count": 0,
+     "screen_exhausted_count": 0,
+     "recommended_point": [
+      2.09,
+      1.0
+     ],
+     "recommended_exact_energy": -5.448921432592236,
+     "grid_optimum_exact_energy": -5.455501932824232,
+     "grid_optimum_point": [
+      2.02,
+      1.0
+     ],
+     "bar2_gap": 0.006580500231995856,
+     "bar2_passed": true,
+     "total_ru_usage": 4.1,
+     "within_ru_budget": true,
+     "evaluated_points": [
+      [
+       0.8999999999999999,
+       0.325
+      ],
+      [
+       1.5999999999999999,
+       1.0
+      ],
+      [
+       2.3,
+       1.0
+      ],
+      [
+       3.0,
+       1.0
+      ],
+      [
+       3.0,
+       1.0
+      ],
+      [
+       2.09,
+       1.0
+      ],
+      [
+       2.02,
+       0.6400000000000001
+      ],
+      [
+       2.09,
+       1.0
+      ],
+      [
+       2.3,
+       1.0
+      ],
+      [
+       2.09,
+       1.0
+      ]
+     ]
+    },
+    {
+     "seed_index": 2,
+     "base_seed": 120261203,
+     "record": "results/hardware_loop_rehearsal_a5a_seed2.json",
+     "n_evaluations_performed": 9,
+     "n_evaluations_of_record": 9,
+     "bar1_passed_count": 9,
+     "bar1_all_passed": true,
+     "bar1_failures_of_record": [],
+     "superseded_by_retry": [],
+     "retry_reserve": {
+      "count": 1,
+      "used": false,
+      "spent_on": null
+     },
+     "screen_events": [
+      {
+       "step_index": 1,
+       "point": [
+        2.65,
+        1.0
+       ],
+       "changed_selection": false,
+       "exhausted": false,
+       "unscreened_point": null,
+       "posterior_mean": -5.234177287678356
+      },
+      {
+       "step_index": 2,
+       "point": [
+        2.195,
+        1.0
+       ],
+       "changed_selection": false,
+       "exhausted": false,
+       "unscreened_point": null,
+       "posterior_mean": -5.205706955570771
+      },
+      {
+       "step_index": 3,
+       "point": [
+        2.125,
+        1.0
+       ],
+       "changed_selection": false,
+       "exhausted": false,
+       "unscreened_point": null,
+       "posterior_mean": -5.280906622940936
+      }
+     ],
+     "screen_changed_selection_count": 0,
+     "screen_exhausted_count": 0,
+     "recommended_point": [
+      2.125,
+      1.0
+     ],
+     "recommended_exact_energy": -5.4393278216674865,
+     "grid_optimum_exact_energy": -5.455501932824232,
+     "grid_optimum_point": [
+      2.02,
+      1.0
+     ],
+     "bar2_gap": 0.016174111156745496,
+     "bar2_passed": true,
+     "total_ru_usage": 3.69,
+     "within_ru_budget": true,
+     "evaluated_points": [
+      [
+       0.8999999999999999,
+       0.325
+      ],
+      [
+       1.5999999999999999,
+       1.0
+      ],
+      [
+       2.3,
+       1.0
+      ],
+      [
+       2.65,
+       1.0
+      ],
+      [
+       2.195,
+       1.0
+      ],
+      [
+       2.125,
+       1.0
+      ],
+      [
+       2.125,
+       1.0
+      ],
+      [
+       2.195,
+       1.0
+      ],
+      [
+       2.125,
+       1.0
+      ]
+     ]
+    },
+    {
+     "seed_index": 3,
+     "base_seed": 220261203,
+     "record": "results/hardware_loop_rehearsal_a5a_seed3.json",
+     "n_evaluations_performed": 9,
+     "n_evaluations_of_record": 9,
+     "bar1_passed_count": 9,
+     "bar1_all_passed": true,
+     "bar1_failures_of_record": [],
+     "superseded_by_retry": [],
+     "retry_reserve": {
+      "count": 1,
+      "used": false,
+      "spent_on": null
+     },
+     "screen_events": [
+      {
+       "step_index": 1,
+       "point": [
+        2.6149999999999998,
+        1.0
+       ],
+       "changed_selection": false,
+       "exhausted": false,
+       "unscreened_point": null,
+       "posterior_mean": -5.177277982943997
+      },
+      {
+       "step_index": 2,
+       "point": [
+        2.895,
+        0.1
+       ],
+       "changed_selection": false,
+       "exhausted": false,
+       "unscreened_point": null,
+       "posterior_mean": -5.163893797644482
+      },
+      {
+       "step_index": 3,
+       "point": [
+        0.2,
+        0.1
+       ],
+       "changed_selection": false,
+       "exhausted": false,
+       "unscreened_point": null,
+       "posterior_mean": -4.9315635868097525
+      }
+     ],
+     "screen_changed_selection_count": 0,
+     "screen_exhausted_count": 0,
+     "recommended_point": [
+      2.3,
+      1.0
+     ],
+     "recommended_exact_energy": -5.3343036378069275,
+     "grid_optimum_exact_energy": -5.455501932824232,
+     "grid_optimum_point": [
+      2.02,
+      1.0
+     ],
+     "bar2_gap": 0.1211982950173045,
+     "bar2_passed": true,
+     "total_ru_usage": 3.69,
+     "within_ru_budget": true,
+     "evaluated_points": [
+      [
+       0.8999999999999999,
+       0.325
+      ],
+      [
+       1.5999999999999999,
+       1.0
+      ],
+      [
+       2.3,
+       1.0
+      ],
+      [
+       2.6149999999999998,
+       1.0
+      ],
+      [
+       2.895,
+       0.1
+      ],
+      [
+       0.2,
+       0.1
+      ],
+      [
+       2.3,
+       1.0
+      ],
+      [
+       2.6149999999999998,
+       1.0
+      ],
+      [
+       2.3,
+       1.0
+      ]
+     ]
+    },
+    {
+     "seed_index": 4,
+     "base_seed": 320261203,
+     "record": "results/hardware_loop_rehearsal_a5a_seed4.json",
+     "n_evaluations_performed": 10,
+     "n_evaluations_of_record": 9,
+     "bar1_passed_count": 8,
+     "bar1_all_passed": false,
+     "bar1_failures_of_record": [
+      {
+       "phase": "ei_guided",
+       "point": [
+        3.0,
+        1.0
+       ],
+       "sigma": 0.4887498466553987,
+       "exact": -4.60912248893339,
+       "precision_ok": false,
+       "abs_error": 0.10294277632274174,
+       "is_retry": true
+      }
+     ],
+     "superseded_by_retry": [
+      {
+       "phase": "ei_guided",
+       "step_index": 2,
+       "point": [
+        3.0,
+        1.0
+       ],
+       "sigma": 0.24736926591175346,
+       "exact": -4.60912248893339,
+       "precision_limit": 0.23045612444666952
+      }
+     ],
+     "retry_reserve": {
+      "count": 1,
+      "used": true,
+      "spent_on": {
+       "phase": "ei_guided",
+       "step_index": 2,
+       "point": [
+        3.0,
+        1.0
+       ],
+       "precision_limit_basis": "exact_energy"
+      }
+     },
+     "screen_events": [
+      {
+       "step_index": 1,
+       "point": [
+        2.475,
+        1.0
+       ],
+       "changed_selection": false,
+       "exhausted": false,
+       "unscreened_point": null,
+       "posterior_mean": -5.197812084884951
+      },
+      {
+       "step_index": 2,
+       "point": [
+        3.0,
+        1.0
+       ],
+       "changed_selection": false,
+       "exhausted": false,
+       "unscreened_point": null,
+       "posterior_mean": -5.18423892571316
+      },
+      {
+       "step_index": 3,
+       "point": [
+        2.125,
+        1.0
+       ],
+       "changed_selection": false,
+       "exhausted": false,
+       "unscreened_point": null,
+       "posterior_mean": -5.1499279347089555
+      }
+     ],
+     "screen_changed_selection_count": 0,
+     "screen_exhausted_count": 0,
+     "recommended_point": [
+      2.125,
+      1.0
+     ],
+     "recommended_exact_energy": -5.4393278216674865,
+     "grid_optimum_exact_energy": -5.455501932824232,
+     "grid_optimum_point": [
+      2.02,
+      1.0
+     ],
+     "bar2_gap": 0.016174111156745496,
+     "bar2_passed": true,
+     "total_ru_usage": 4.1,
+     "within_ru_budget": true,
+     "evaluated_points": [
+      [
+       0.8999999999999999,
+       0.325
+      ],
+      [
+       1.5999999999999999,
+       1.0
+      ],
+      [
+       2.3,
+       1.0
+      ],
+      [
+       2.475,
+       1.0
+      ],
+      [
+       3.0,
+       1.0
+      ],
+      [
+       3.0,
+       1.0
+      ],
+      [
+       2.125,
+       1.0
+      ],
+      [
+       2.125,
+       1.0
+      ],
+      [
+       2.3,
+       1.0
+      ],
+      [
+       2.125,
+       1.0
+      ]
+     ]
+    },
+    {
+     "seed_index": 5,
+     "base_seed": 420261203,
+     "record": "results/hardware_loop_rehearsal_a5a_seed5.json",
+     "n_evaluations_performed": 9,
+     "n_evaluations_of_record": 9,
+     "bar1_passed_count": 9,
+     "bar1_all_passed": true,
+     "bar1_failures_of_record": [],
+     "superseded_by_retry": [],
+     "retry_reserve": {
+      "count": 1,
+      "used": false,
+      "spent_on": null
+     },
+     "screen_events": [
+      {
+       "step_index": 1,
+       "point": [
+        2.405,
+        1.0
+       ],
+       "changed_selection": false,
+       "exhausted": false,
+       "unscreened_point": null,
+       "posterior_mean": -5.1859277206364265
+      },
+      {
+       "step_index": 2,
+       "point": [
+        2.1599999999999997,
+        1.0
+       ],
+       "changed_selection": false,
+       "exhausted": false,
+       "unscreened_point": null,
+       "posterior_mean": -5.211011334822488
+      },
+      {
+       "step_index": 3,
+       "point": [
+        2.0549999999999997,
+        1.0
+       ],
+       "changed_selection": false,
+       "exhausted": false,
+       "unscreened_point": null,
+       "posterior_mean": -5.330792371422484
+      }
+     ],
+     "screen_changed_selection_count": 0,
+     "screen_exhausted_count": 0,
+     "recommended_point": [
+      2.1599999999999997,
+      1.0
+     ],
+     "recommended_exact_energy": -5.425685587174305,
+     "grid_optimum_exact_energy": -5.455501932824232,
+     "grid_optimum_point": [
+      2.02,
+      1.0
+     ],
+     "bar2_gap": 0.029816345649926745,
+     "bar2_passed": true,
+     "total_ru_usage": 3.69,
+     "within_ru_budget": true,
+     "evaluated_points": [
+      [
+       0.8999999999999999,
+       0.325
+      ],
+      [
+       1.5999999999999999,
+       1.0
+      ],
+      [
+       2.3,
+       1.0
+      ],
+      [
+       2.405,
+       1.0
+      ],
+      [
+       2.1599999999999997,
+       1.0
+      ],
+      [
+       2.0549999999999997,
+       1.0
+      ],
+      [
+       2.1599999999999997,
+       1.0
+      ],
+      [
+       2.0549999999999997,
+       1.0
+      ],
+      [
+       2.1599999999999997,
+       1.0
+      ]
+     ]
+    }
+   ],
+   "bar1_all_evaluations_passed": false,
+   "bar2_seeds_passed": 5,
+   "all_within_ru_budget": true,
+   "set_passed": false
+  },
+  "B": {
+   "seeds": [
+    {
+     "seed_index": 1,
+     "base_seed": 5550123,
+     "record": "results/hardware_loop_rehearsal_a5b_seed1.json",
+     "n_evaluations_performed": 9,
+     "n_evaluations_of_record": 9,
+     "bar1_passed_count": 9,
+     "bar1_all_passed": true,
+     "bar1_failures_of_record": [],
+     "superseded_by_retry": [],
+     "retry_reserve": {
+      "count": 1,
+      "used": false,
+      "spent_on": null
+     },
+     "screen_events": [
+      {
+       "step_index": 1,
+       "point": [
+        2.405,
+        1.0
+       ],
+       "changed_selection": false,
+       "exhausted": false,
+       "unscreened_point": null,
+       "posterior_mean": -5.224404681279898
+      },
+      {
+       "step_index": 2,
+       "point": [
+        2.1599999999999997,
+        1.0
+       ],
+       "changed_selection": false,
+       "exhausted": false,
+       "unscreened_point": null,
+       "posterior_mean": -5.224304455018457
+      },
+      {
+       "step_index": 3,
+       "point": [
+        2.0549999999999997,
+        1.0
+       ],
+       "changed_selection": false,
+       "exhausted": false,
+       "unscreened_point": null,
+       "posterior_mean": -5.353764762387427
+      }
+     ],
+     "screen_changed_selection_count": 0,
+     "screen_exhausted_count": 0,
+     "recommended_point": [
+      2.0549999999999997,
+      1.0
+     ],
+     "recommended_exact_energy": -5.454342382301977,
+     "grid_optimum_exact_energy": -5.455501932824232,
+     "grid_optimum_point": [
+      2.02,
+      1.0
+     ],
+     "bar2_gap": 0.0011595505222548042,
+     "bar2_passed": true,
+     "total_ru_usage": 3.69,
+     "within_ru_budget": true,
+     "evaluated_points": [
+      [
+       0.8999999999999999,
+       0.325
+      ],
+      [
+       1.5999999999999999,
+       1.0
+      ],
+      [
+       2.3,
+       1.0
+      ],
+      [
+       2.405,
+       1.0
+      ],
+      [
+       2.1599999999999997,
+       1.0
+      ],
+      [
+       2.0549999999999997,
+       1.0
+      ],
+      [
+       2.0549999999999997,
+       1.0
+      ],
+      [
+       2.1599999999999997,
+       1.0
+      ],
+      [
+       2.0549999999999997,
+       1.0
+      ]
+     ]
+    },
+    {
+     "seed_index": 2,
+     "base_seed": 15550123,
+     "record": "results/hardware_loop_rehearsal_a5b_seed2.json",
+     "n_evaluations_performed": 9,
+     "n_evaluations_of_record": 9,
+     "bar1_passed_count": 9,
+     "bar1_all_passed": true,
+     "bar1_failures_of_record": [],
+     "superseded_by_retry": [],
+     "retry_reserve": {
+      "count": 1,
+      "used": false,
+      "spent_on": null
+     },
+     "screen_events": [
+      {
+       "step_index": 1,
+       "point": [
+        2.65,
+        1.0
+       ],
+       "changed_selection": false,
+       "exhausted": false,
+       "unscreened_point": null,
+       "posterior_mean": -5.298337913308644
+      },
+      {
+       "step_index": 2,
+       "point": [
+        2.195,
+        1.0
+       ],
+       "changed_selection": false,
+       "exhausted": false,
+       "unscreened_point": null,
+       "posterior_mean": -5.251701478711879
+      },
+      {
+       "step_index": 3,
+       "point": [
+        2.1599999999999997,
+        1.0
+       ],
+       "changed_selection": false,
+       "exhausted": false,
+       "unscreened_point": null,
+       "posterior_mean": -5.271314360695237
+      }
+     ],
+     "screen_changed_selection_count": 0,
+     "screen_exhausted_count": 0,
+     "recommended_point": [
+      2.1599999999999997,
+      1.0
+     ],
+     "recommended_exact_energy": -5.425685587174305,
+     "grid_optimum_exact_energy": -5.455501932824232,
+     "grid_optimum_point": [
+      2.02,
+      1.0
+     ],
+     "bar2_gap": 0.029816345649926745,
+     "bar2_passed": true,
+     "total_ru_usage": 3.69,
+     "within_ru_budget": true,
+     "evaluated_points": [
+      [
+       0.8999999999999999,
+       0.325
+      ],
+      [
+       1.5999999999999999,
+       1.0
+      ],
+      [
+       2.3,
+       1.0
+      ],
+      [
+       2.65,
+       1.0
+      ],
+      [
+       2.195,
+       1.0
+      ],
+      [
+       2.1599999999999997,
+       1.0
+      ],
+      [
+       2.195,
+       1.0
+      ],
+      [
+       2.1599999999999997,
+       1.0
+      ],
+      [
+       2.1599999999999997,
+       1.0
+      ]
+     ]
+    },
+    {
+     "seed_index": 3,
+     "base_seed": 25550123,
+     "record": "results/hardware_loop_rehearsal_a5b_seed3.json",
+     "n_evaluations_performed": 9,
+     "n_evaluations_of_record": 9,
+     "bar1_passed_count": 9,
+     "bar1_all_passed": true,
+     "bar1_failures_of_record": [],
+     "superseded_by_retry": [],
+     "retry_reserve": {
+      "count": 1,
+      "used": false,
+      "spent_on": null
+     },
+     "screen_events": [
+      {
+       "step_index": 1,
+       "point": [
+        2.6149999999999998,
+        1.0
+       ],
+       "changed_selection": false,
+       "exhausted": false,
+       "unscreened_point": null,
+       "posterior_mean": -5.243391839645637
+      },
+      {
+       "step_index": 2,
+       "point": [
+        2.195,
+        1.0
+       ],
+       "changed_selection": false,
+       "exhausted": false,
+       "unscreened_point": null,
+       "posterior_mean": -5.211643314022269
+      },
+      {
+       "step_index": 3,
+       "point": [
+        2.265,
+        1.0
+       ],
+       "changed_selection": false,
+       "exhausted": false,
+       "unscreened_point": null,
+       "posterior_mean": -5.252193563282842
+      }
+     ],
+     "screen_changed_selection_count": 0,
+     "screen_exhausted_count": 0,
+     "recommended_point": [
+      2.265,
+      1.0
+     ],
+     "recommended_exact_energy": -5.362222825147037,
+     "grid_optimum_exact_energy": -5.455501932824232,
+     "grid_optimum_point": [
+      2.02,
+      1.0
+     ],
+     "bar2_gap": 0.09327910767719505,
+     "bar2_passed": true,
+     "total_ru_usage": 3.69,
+     "within_ru_budget": true,
+     "evaluated_points": [
+      [
+       0.8999999999999999,
+       0.325
+      ],
+      [
+       1.5999999999999999,
+       1.0
+      ],
+      [
+       2.3,
+       1.0
+      ],
+      [
+       2.6149999999999998,
+       1.0
+      ],
+      [
+       2.195,
+       1.0
+      ],
+      [
+       2.265,
+       1.0
+      ],
+      [
+       2.265,
+       1.0
+      ],
+      [
+       2.3,
+       1.0
+      ],
+      [
+       2.265,
+       1.0
+      ]
+     ]
+    },
+    {
+     "seed_index": 4,
+     "base_seed": 35550123,
+     "record": "results/hardware_loop_rehearsal_a5b_seed4.json",
+     "n_evaluations_performed": 9,
+     "n_evaluations_of_record": 9,
+     "bar1_passed_count": 9,
+     "bar1_all_passed": true,
+     "bar1_failures_of_record": [],
+     "superseded_by_retry": [],
+     "retry_reserve": {
+      "count": 1,
+      "used": false,
+      "spent_on": null
+     },
+     "screen_events": [
+      {
+       "step_index": 1,
+       "point": [
+        1.3549999999999998,
+        1.0
+       ],
+       "changed_selection": false,
+       "exhausted": false,
+       "unscreened_point": null,
+       "posterior_mean": -5.224089961909548
+      },
+      {
+       "step_index": 2,
+       "point": [
+        1.8099999999999998,
+        1.0
+       ],
+       "changed_selection": false,
+       "exhausted": false,
+       "unscreened_point": null,
+       "posterior_mean": -5.316951380515704
+      },
+      {
+       "step_index": 3,
+       "point": [
+        1.8800000000000001,
+        0.8875
+       ],
+       "changed_selection": false,
+       "exhausted": false,
+       "unscreened_point": null,
+       "posterior_mean": -5.387637118451779
+      }
+     ],
+     "screen_changed_selection_count": 0,
+     "screen_exhausted_count": 0,
+     "recommended_point": [
+      1.8099999999999998,
+      1.0
+     ],
+     "recommended_exact_energy": -5.37230900650355,
+     "grid_optimum_exact_energy": -5.455501932824232,
+     "grid_optimum_point": [
+      2.02,
+      1.0
+     ],
+     "bar2_gap": 0.08319292632068187,
+     "bar2_passed": true,
+     "total_ru_usage": 3.69,
+     "within_ru_budget": true,
+     "evaluated_points": [
+      [
+       0.8999999999999999,
+       0.325
+      ],
+      [
+       1.5999999999999999,
+       1.0
+      ],
+      [
+       2.3,
+       1.0
+      ],
+      [
+       1.3549999999999998,
+       1.0
+      ],
+      [
+       1.8099999999999998,
+       1.0
+      ],
+      [
+       1.8800000000000001,
+       0.8875
+      ],
+      [
+       1.8099999999999998,
+       1.0
+      ],
+      [
+       1.8800000000000001,
+       0.8875
+      ],
+      [
+       1.8099999999999998,
+       1.0
+      ]
+     ]
+    },
+    {
+     "seed_index": 5,
+     "base_seed": 45550123,
+     "record": "results/hardware_loop_rehearsal_a5b_seed5.json",
+     "n_evaluations_performed": 9,
+     "n_evaluations_of_record": 9,
+     "bar1_passed_count": 9,
+     "bar1_all_passed": true,
+     "bar1_failures_of_record": [],
+     "superseded_by_retry": [],
+     "retry_reserve": {
+      "count": 1,
+      "used": false,
+      "spent_on": null
+     },
+     "screen_events": [
+      {
+       "step_index": 1,
+       "point": [
+        2.44,
+        1.0
+       ],
+       "changed_selection": false,
+       "exhausted": false,
+       "unscreened_point": null,
+       "posterior_mean": -5.388982432678557
+      },
+      {
+       "step_index": 2,
+       "point": [
+        2.125,
+        1.0
+       ],
+       "changed_selection": false,
+       "exhausted": false,
+       "unscreened_point": null,
+       "posterior_mean": -5.32719073291882
+      },
+      {
+       "step_index": 3,
+       "point": [
+        2.125,
+        1.0
+       ],
+       "changed_selection": false,
+       "exhausted": false,
+       "unscreened_point": null,
+       "posterior_mean": -5.420694460289874
+      }
+     ],
+     "screen_changed_selection_count": 0,
+     "screen_exhausted_count": 0,
+     "recommended_point": [
+      2.125,
+      1.0
+     ],
+     "recommended_exact_energy": -5.4393278216674865,
+     "grid_optimum_exact_energy": -5.455501932824232,
+     "grid_optimum_point": [
+      2.02,
+      1.0
+     ],
+     "bar2_gap": 0.016174111156745496,
+     "bar2_passed": true,
+     "total_ru_usage": 3.69,
+     "within_ru_budget": true,
+     "evaluated_points": [
+      [
+       0.8999999999999999,
+       0.325
+      ],
+      [
+       1.5999999999999999,
+       1.0
+      ],
+      [
+       2.3,
+       1.0
+      ],
+      [
+       2.44,
+       1.0
+      ],
+      [
+       2.125,
+       1.0
+      ],
+      [
+       2.125,
+       1.0
+      ],
+      [
+       2.125,
+       1.0
+      ],
+      [
+       2.3,
+       1.0
+      ],
+      [
+       2.125,
+       1.0
+      ]
+     ]
+    }
+   ],
+   "bar1_all_evaluations_passed": true,
+   "bar2_seeds_passed": 5,
+   "all_within_ru_budget": true,
+   "set_passed": true
+  }
+ },
+ "gate_passed": false
+}

@@ -13,7 +13,11 @@ candidates, same budget) are covered alongside the
 Amendment 1 recommendation rule. Amendment 4 (the boundary
 EI bonus restricted to the h faces) is covered by replay
 tests on the recorded Amendment 3 histories that produced
-its two failing proposals.
+its two failing proposals. Amendment 5 (the
+precision-feasibility screen and the single precision-retry
+reserve, loop phase trimmed to 6) is covered by screen
+tests on constructed histories and retry tests on a
+sigma-scripted evaluator.
 """
 
 import copy
@@ -146,15 +150,17 @@ class TestLoopBookkeeping(unittest.TestCase):
 
     def test_full_run_shape(self):
         record, evaluator, saves = self.run_full()
-        self.assertEqual(evaluator.calls, 10)
+        # Amendment 5 shape: 6 loop + 2 replication + 1
+        # confirmation, the retry reserve unspent.
+        self.assertEqual(evaluator.calls, 9)
         entries = record["evaluations"]
-        self.assertEqual(len(entries), 10)
+        self.assertEqual(len(entries), 9)
         phases = [(e["phase"], e["step_index"]) for e in entries]
         self.assertEqual(
             phases,
             [("opening", 0), ("opening", 1), ("opening", 2),
              ("ei_guided", 1), ("ei_guided", 2), ("ei_guided", 3),
-             ("ei_guided", 4), ("replication", 0),
+             ("replication", 0),
              ("replication", 1), ("confirmation", 0)],
         )
         # The record is written after every evaluation, plus a
@@ -212,8 +218,8 @@ class TestLoopBookkeeping(unittest.TestCase):
         record, _, _ = self.run_full()
         hl.score_run(record, bowl, grid=(21, 19))
         scoring = record["scoring"]
-        self.assertEqual(scoring["n_evaluations"], 10)
-        self.assertAlmostEqual(scoring["total_ru_usage"], 10 * 0.41)
+        self.assertEqual(scoring["n_evaluations"], 9)
+        self.assertAlmostEqual(scoring["total_ru_usage"], 9 * 0.41)
         self.assertTrue(scoring["within_ru_budget"])
         self.assertTrue(scoring["bar1_all_passed"])
         self.assertLessEqual(
@@ -240,10 +246,10 @@ class TestLoopBookkeeping(unittest.TestCase):
 
         resuming = FakeEvaluator()
         hl.run_loop(resuming, bowl, record, save=lambda rec: None)
-        # Only the missing steps are evaluated: four EI steps,
+        # Only the missing steps are evaluated: three EI steps,
         # the two replication steps, and the confirmation.
-        self.assertEqual(resuming.calls, 7)
-        self.assertEqual(len(record["evaluations"]), 10)
+        self.assertEqual(resuming.calls, 6)
+        self.assertEqual(len(record["evaluations"]), 9)
         self.assertEqual(record["evaluations"][:3], snapshot)
 
     def test_resumed_run_matches_uninterrupted_points(self):
@@ -277,8 +283,12 @@ class TestAmendment2Replication(unittest.TestCase):
         return record, evaluator
 
     def test_budget_constants_hold_the_approved_cap(self):
-        self.assertEqual(hl.LOOP_BUDGET, 7)
+        # Amendment 5 trims the loop phase to 6 and holds 1
+        # evaluation in the retry reserve; the totals the
+        # cap governs are unchanged.
+        self.assertEqual(hl.LOOP_BUDGET, 6)
         self.assertEqual(hl.N_REPLICATION, 2)
+        self.assertEqual(hl.N_RETRY_RESERVE, 1)
         self.assertEqual(hl.TOTAL_EVALUATIONS, 10)
         self.assertEqual(hl.RU_BUDGET, 4.1)
         # Ten evaluations at the v2.1 campaign's measured
@@ -286,8 +296,9 @@ class TestAmendment2Replication(unittest.TestCase):
         # rounded to the measured figure's own precision.
         self.assertEqual(round(10 * 0.41, 6), hl.RU_BUDGET)
         record = hl.new_record("test")
-        self.assertEqual(record["loop_budget"], 7)
+        self.assertEqual(record["loop_budget"], 6)
         self.assertEqual(record["replication_count"], 2)
+        self.assertEqual(record["retry_reserve"], 1)
         self.assertEqual(record["total_evaluations"], 10)
         self.assertEqual(record["ru_budget"], 4.1)
 
@@ -322,16 +333,16 @@ class TestAmendment2Replication(unittest.TestCase):
     def test_replicates_fold_into_the_recommendation(self):
         record, _ = self.run_full()
         entries = hl.loop_entries(record)
-        # 7 loop + 2 replication observations feed the final
+        # 6 loop + 2 replication observations feed the final
         # GP; the confirmation does not.
-        self.assertEqual(len(entries), 9)
+        self.assertEqual(len(entries), 8)
         self.assertEqual(
-            len(hl.pre_replication_entries(record)), 7
+            len(hl.pre_replication_entries(record)), 6
         )
         details = hl.recommendation_details(record)
-        self.assertEqual(len(details["posterior_means"]), 9)
+        self.assertEqual(len(details["posterior_means"]), 8)
         self.assertEqual(
-            record["recommendation"]["observations_used"], 9
+            record["recommendation"]["observations_used"], 8
         )
 
     def test_replication_candidates_ignore_replication(self):
@@ -352,12 +363,12 @@ class TestAmendment3Sampling(unittest.TestCase):
 
     def test_budget_shape_unchanged(self):
         self.assertEqual(hl.N_OPENING, 3)
-        self.assertEqual(hl.LOOP_BUDGET, 7)
+        self.assertEqual(hl.LOOP_BUDGET, 6)
         self.assertEqual(hl.N_REPLICATION, 2)
         self.assertEqual(hl.TOTAL_EVALUATIONS, 10)
         self.assertEqual(hl.RU_BUDGET, 4.1)
         record = hl.new_record("test")
-        self.assertEqual(record["sampling_design"]["amendment"], 4)
+        self.assertEqual(record["sampling_design"]["amendment"], 5)
         self.assertEqual(
             record["sampling_design"]["boundary_ei_bonus_faces"],
             "h_only",
@@ -494,6 +505,245 @@ class TestAmendment4BonusRestriction(unittest.TestCase):
         point, ei = hl.propose_next_point(points, energies, sigmas)
         self.assertEqual(point, (3.0, 1.0))
         self.assertAlmostEqual(ei, 4.361207e-11, delta=1e-14)
+
+
+class ScriptedSigmaEvaluator:
+    """Bowl energies with the sigma scripted per call.
+
+    Every call returns the exact bowl value as the estimate
+    (so the accuracy arm of bar 1 always passes) with the
+    sigma taken from sigmas_by_call (1-based call index),
+    defaulting to default_sigma. A scripted sigma above
+    0.05 x |bowl| at the evaluated point fails the
+    precision clause alone, which is exactly the Amendment
+    5 retry trigger.
+    """
+
+    def __init__(self, sigmas_by_call, default_sigma=0.05):
+        self.calls = 0
+        self.sigmas_by_call = sigmas_by_call
+        self.default_sigma = default_sigma
+
+    def __call__(self, point):
+        self.calls += 1
+        return {
+            "energy": bowl(point),
+            "sigma": self.sigmas_by_call.get(
+                self.calls, self.default_sigma
+            ),
+            "job_id": f"fake-{self.calls}",
+            "ru_usage": 0.41,
+            "ru_usage_is_estimate": True,
+        }
+
+
+class TestAmendment5ScreenAndRetry(unittest.TestCase):
+    """Amendment 5: precision screen and precision-retry reserve."""
+
+    def test_screen_skips_an_infeasible_candidate(self):
+        # Constructed history (mixed feasible-band and
+        # shallow observations): the unscreened argmax is
+        # (2.65, 0.685) with GP posterior mean -2.4383, a
+        # precision limit of 0.1219 below the 0.13 floor.
+        # The screen must displace it for a feasible
+        # candidate.
+        points = [
+            (2.637, 0.635), (1.654, 0.494), (1.366, 0.792),
+            (2.554, 0.439), (0.736, 0.197), (1.825, 0.949),
+        ]
+        energies = [-2.797, -2.772, -1.107, -0.97, -0.333, -0.437]
+        sigmas = [0.12] * 6
+        proposal = hl.propose_next_point_detailed(
+            points, energies, sigmas
+        )
+        screen = proposal["screen"]
+        self.assertTrue(screen["changed_selection"])
+        self.assertFalse(screen["exhausted"])
+        self.assertTrue(screen["feasible"])
+        self.assertEqual(screen["unscreened_point"], [2.65, 0.685])
+        self.assertAlmostEqual(
+            screen["unscreened_posterior_mean"], -2.4383, delta=0.01
+        )
+        self.assertLess(
+            hl.PRECISION_FRACTION
+            * abs(screen["unscreened_posterior_mean"]),
+            hl.PRECISION_NOISE_FLOOR,
+        )
+        self.assertNotEqual(
+            proposal["point"], tuple(screen["unscreened_point"])
+        )
+        self.assertGreaterEqual(
+            screen["precision_limit_from_posterior_mean"],
+            hl.PRECISION_NOISE_FLOOR,
+        )
+        # The wrapper returns the same screened point.
+        point, _ = hl.propose_next_point(points, energies, sigmas)
+        self.assertEqual(point, proposal["point"])
+
+    def test_screen_exhausted_falls_back_to_unscreened(self):
+        # All-shallow history: the GP posterior mean sits
+        # near -1 everywhere, so every candidate's
+        # precision limit is below the floor and the screen
+        # is exhausted; the selection is then exactly the
+        # unscreened argmax (recovered here by zeroing the
+        # floor, which makes every candidate feasible).
+        points = [(0.9, 0.325), (1.6, 1.0), (2.3, 1.0)]
+        energies = [-1.02, -0.98, -1.05]
+        sigmas = [0.12] * 3
+        proposal = hl.propose_next_point_detailed(
+            points, energies, sigmas
+        )
+        screen = proposal["screen"]
+        self.assertTrue(screen["exhausted"])
+        self.assertFalse(screen["changed_selection"])
+        self.assertFalse(screen["feasible"])
+        saved = hl.PRECISION_NOISE_FLOOR
+        try:
+            hl.PRECISION_NOISE_FLOOR = 0.0
+            unscreened = hl.propose_next_point_detailed(
+                points, energies, sigmas
+            )
+        finally:
+            hl.PRECISION_NOISE_FLOOR = saved
+        self.assertEqual(unscreened["point"], proposal["point"])
+
+    def test_openings_are_not_screened(self):
+        # A shallow objective (exact -1.0 everywhere) makes
+        # every EI candidate precision-infeasible, yet the
+        # fixed openings still run exactly as designed and
+        # the EI steps record the exhausted screen.
+        def shallow(point):
+            return -1.0
+
+        def evaluator(point):
+            return {
+                "energy": -1.0,
+                "sigma": 0.05,
+                "ru_usage": 0.41,
+                "ru_usage_is_estimate": True,
+            }
+
+        record = hl.new_record("test")
+        hl.run_loop(evaluator, shallow, record, save=lambda rec: None)
+        openings = record["evaluations"][:3]
+        self.assertEqual(
+            [tuple(e["point"]) for e in openings],
+            hl.opening_points(),
+        )
+        ei_entries = [
+            e for e in record["evaluations"]
+            if e["phase"] == "ei_guided"
+        ]
+        self.assertEqual(len(ei_entries), 3)
+        for entry in ei_entries:
+            self.assertTrue(entry["screen"]["exhausted"])
+        self.assertEqual(len(record["evaluations"]), 9)
+
+    def test_precision_limit_basis_asymmetry(self):
+        entry = {
+            "mitigated_energy": -2.0,
+            "exact_energy": -5.0,
+            "sigma": 0.20,
+        }
+        hw_limit, hw_basis = hl.precision_limit(entry, "hardware")
+        self.assertEqual(hw_basis, "mitigated_estimate")
+        self.assertAlmostEqual(hw_limit, 0.10)
+        self.assertTrue(hl.precision_failure(entry, "hardware"))
+        dr_limit, dr_basis = hl.precision_limit(
+            entry, "dry_run_aer_matched_noise"
+        )
+        self.assertEqual(dr_basis, "exact_energy")
+        self.assertAlmostEqual(dr_limit, 0.25)
+        self.assertFalse(
+            hl.precision_failure(entry, "dry_run_aer_matched_noise")
+        )
+
+    def run_scripted(self, sigmas_by_call):
+        record = hl.new_record("test")
+        evaluator = ScriptedSigmaEvaluator(sigmas_by_call)
+        hl.run_loop(evaluator, bowl, record, save=lambda rec: None)
+        return record, evaluator
+
+    def test_first_precision_failure_is_retried_and_replaced(self):
+        # Call 1 (opening 0) draws sigma 0.30 against a
+        # precision limit of 0.1998 at that point: the
+        # reserve re-measures it, and the retry replaces it.
+        record, evaluator = self.run_scripted({1: 0.30})
+        self.assertEqual(evaluator.calls, 10)
+        entries = record["evaluations"]
+        self.assertEqual(len(entries), 10)
+        failed, retry = entries[0], entries[1]
+        self.assertTrue(failed["superseded_by_retry"])
+        self.assertFalse(failed["bar1"]["precision_ok"])
+        self.assertTrue(retry["is_retry"])
+        self.assertEqual(retry["retry_of"]["phase"], "opening")
+        self.assertEqual(retry["point"], failed["point"])
+        self.assertEqual(retry["precision_limit_basis"], "exact_energy")
+        self.assertAlmostEqual(retry["precision_limit"], 0.1998, places=3)
+        # The active entry for the step is the retry draw,
+        # and the GP-facing entry sets exclude the failed one.
+        self.assertIs(hl.find_entry(record, "opening", 0), retry)
+        self.assertEqual(len(hl.loop_entries(record)), 8)
+        self.assertNotIn(failed, hl.loop_entries(record))
+        state = record["retry_reserve_state"]
+        self.assertTrue(state["used"])
+        self.assertEqual(state["spent_on"]["phase"], "opening")
+        # Scoring: bar 1 reads the evaluations as finally
+        # recorded (all pass), while the RU total is as
+        # measured and counts the superseded job too.
+        hl.score_run(record, bowl, grid=(21, 19))
+        scoring = record["scoring"]
+        self.assertTrue(scoring["bar1_all_passed"])
+        self.assertEqual(scoring["superseded_by_retry_count"], 1)
+        self.assertEqual(scoring["bar1_evaluations_of_record"], 9)
+        self.assertAlmostEqual(scoring["total_ru_usage"], 10 * 0.41)
+        self.assertTrue(scoring["within_ru_budget"])
+
+    def test_second_precision_failure_stands(self):
+        # Call 1 fails and spends the reserve; call 4
+        # (opening 2) also draws sigma 0.30 and must stand:
+        # no second retry exists.
+        record, evaluator = self.run_scripted({1: 0.30, 4: 0.30})
+        self.assertEqual(evaluator.calls, 10)
+        retries = [
+            e for e in record["evaluations"] if e.get("is_retry")
+        ]
+        self.assertEqual(len(retries), 1)
+        opening2 = hl.find_entry(record, "opening", 2)
+        self.assertAlmostEqual(opening2["sigma"], 0.30)
+        self.assertFalse(opening2.get("superseded_by_retry", False))
+        self.assertFalse(opening2["bar1"]["passed"])
+        hl.score_run(record, bowl, grid=(21, 19))
+        self.assertFalse(record["scoring"]["bar1_all_passed"])
+
+    def test_retry_draw_that_fails_precision_stands(self):
+        # The retry itself draws sigma 0.30: it becomes the
+        # evaluation of record and is not retried again.
+        record, evaluator = self.run_scripted({1: 0.30, 2: 0.30})
+        self.assertEqual(evaluator.calls, 10)
+        active = hl.find_entry(record, "opening", 0)
+        self.assertTrue(active["is_retry"])
+        self.assertAlmostEqual(active["sigma"], 0.30)
+        self.assertFalse(active.get("superseded_by_retry", False))
+        hl.score_run(record, bowl, grid=(21, 19))
+        self.assertFalse(record["scoring"]["bar1_all_passed"])
+
+    def test_confirmation_is_never_retried(self):
+        # Calls 1-8 are clean; call 9, the confirmation,
+        # draws sigma 0.30 and fails the precision clause.
+        # The reserve is still unspent and stays unspent:
+        # the confirmation is the verdict, not an input.
+        record, evaluator = self.run_scripted({9: 0.30})
+        self.assertEqual(evaluator.calls, 9)
+        self.assertEqual(len(record["evaluations"]), 9)
+        confirmation = record["evaluations"][-1]
+        self.assertEqual(confirmation["phase"], "confirmation")
+        self.assertAlmostEqual(confirmation["sigma"], 0.30)
+        self.assertFalse(confirmation["bar1"]["precision_ok"])
+        self.assertFalse(
+            any(e.get("is_retry") for e in record["evaluations"])
+        )
+        self.assertFalse(record["retry_reserve_state"]["used"])
 
 
 class TestRecommendationRule(unittest.TestCase):

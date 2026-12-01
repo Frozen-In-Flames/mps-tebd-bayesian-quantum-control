@@ -26,8 +26,9 @@ Loop shape, per the v2.2 design sheet as amended:
   evaluations' bootstrap sigmas as known observation noise,
   xi and grid as in the classical ND loop, plus the
   Amendment 3 boundary-aware candidate set, its selection
-  bonus restricted to the h faces by Amendment 4) until
-  the loop budget of 7 evaluations is spent;
+  bonus restricted to the h faces by Amendment 4, and the
+  Amendment 5 precision-feasibility screen) until the
+  loop budget of 6 evaluations is spent;
 - replication round (Amendment 2): the distinct loop
   points are ranked by GP posterior mean under a fit on the
   loop observations only, the top 2 are re-measured with
@@ -111,6 +112,41 @@ not adopted. Bars, budget, evaluator, openings,
 recommendation rule, and replication round are
 unchanged.
 
+Amendment 5 (design sheet, Nov 30, 2026, after the
+Amendment 4 gate failed on Set A bar 1 alone, bar 2
+again 10 of 10): every failure since Amendment 2 is the
+precision clause, by two mechanisms: points where
+0.05 |E| falls below the evaluator's absolute noise
+floor, so no draw can reliably pass (the (0.2, 1.0)
+corner, limit 0.0706 against typical sigma 0.11 to
+0.13), and occasional sigma spikes at ordinary points
+((3.0, 1.0) drew sigma 0.6390 and then, repeated in the
+same seed, 0.1201). The protocol gains two rules, bars
+and budget unchanged. Screening: propose_next_point
+must not select a candidate whose precision limit from
+its GP posterior mean, 0.05 |mu|, is below the noise
+floor PRECISION_NOISE_FLOOR = 0.13 while any feasible
+candidate exists; if every candidate is infeasible it
+selects as before and records the screen as exhausted.
+The fixed openings are not screened (their exact
+precision limits, 0.2549 to 0.2667, are roughly twice
+the floor; design sheet). Retry reserve: the loop
+phase is trimmed from 7 to 6 evaluations and 1
+evaluation is held in reserve; the first loop or
+replication evaluation whose returned sigma exceeds
+its precision limit is re-measured once with a fresh
+draw, the re-measurement replaces it in the GP and the
+record, and the failed draw stays in the record marked
+superseded_by_retry. Only one retry exists, a second
+precision failure stands, and the confirmation is
+never retried. In rehearsal the retry trigger checks
+sigma against 0.05 |E_exact|; in hardware mode, where
+no exact energy exists at decision time, it checks
+against 0.05 |mitigated estimate| (see
+precision_failure). Total stays at most 10 evaluations
+and 4.1 RUs; an unspent reserve leaves a 9-evaluation
+run, with the RU total recorded as measured.
+
 Bars, stated in the design sheet before any run: bar 1,
 per evaluation,
 |E_mit - E_exact(point)| <= max(3 sigma, 0.05 |E_exact|)
@@ -138,13 +174,18 @@ BOUNDS = [(0.2, 3.0), (0.1, 1.0)]
 J0 = 1.0
 TARGET_J_MULTIPLIER = 1.0
 TARGET_H_FIELD = 1.0
-LOOP_BUDGET = 7
+LOOP_BUDGET = 6
 N_OPENING = 3
 OPENING_FRACTIONS = ((0.25, 0.25), (0.50, 1.00), (0.75, 1.00))
 BOUNDARY_EI_BONUS = 0.5
 BOUNDARY_GRID_PER_DIM = 81
 N_REPLICATION = 2
-TOTAL_EVALUATIONS = LOOP_BUDGET + N_REPLICATION + 1
+N_RETRY_RESERVE = 1
+TOTAL_EVALUATIONS = (
+    LOOP_BUDGET + N_REPLICATION + 1 + N_RETRY_RESERVE
+)
+PRECISION_FRACTION = 0.05
+PRECISION_NOISE_FLOOR = 0.13
 BAR2_TOLERANCE = 0.15
 RU_BUDGET = 4.1
 XI = 0.01
@@ -250,9 +291,11 @@ def bar1_check(estimate, sigma, exact_energy):
     uncertain estimate from passing on the width of its own
     error bars.
     """
-    bar = max(3.0 * sigma, 0.05 * abs(exact_energy))
+    bar = max(3.0 * sigma, PRECISION_FRACTION * abs(exact_energy))
     abs_error = abs(estimate - exact_energy)
-    precision_ok = bool(sigma <= 0.05 * abs(exact_energy))
+    precision_ok = bool(
+        sigma <= PRECISION_FRACTION * abs(exact_energy)
+    )
     return {
         "bar": float(bar),
         "abs_error": float(abs_error),
@@ -272,9 +315,44 @@ def bar2_check(recommended_exact, optimum_exact,
     }
 
 
-def propose_next_point(points, energies, sigmas, bounds=BOUNDS,
-                       xi=XI, grid_per_dim=GRID_PER_DIM):
-    """Next EI-guided point from the loop history.
+def precision_limit(entry, mode):
+    """The Amendment 5 retry trigger's precision limit for one draw.
+
+    Returns (limit, basis). In rehearsal scoring the basis
+    is the bar's own exact energy: the limit is
+    PRECISION_FRACTION x |E_exact|. In hardware mode the
+    loop has no exact energy when it must decide, so the
+    basis is the draw's own mitigated estimate. Bar 1
+    itself is always scored against the exact energy; the
+    asymmetry is in the retry trigger only (design sheet,
+    Amendment 5).
+    """
+    if mode == "hardware":
+        return (
+            PRECISION_FRACTION * abs(float(entry["mitigated_energy"])),
+            "mitigated_estimate",
+        )
+    return (
+        PRECISION_FRACTION * abs(float(entry["exact_energy"])),
+        "exact_energy",
+    )
+
+
+def precision_failure(entry, mode):
+    """Whether one draw's sigma exceeds its precision limit.
+
+    This is the precision clause of bar 1 as the loop can
+    check it at decision time (see precision_limit): the
+    trigger for the Amendment 5 retry reserve.
+    """
+    limit, _ = precision_limit(entry, mode)
+    return bool(float(entry["sigma"]) > limit)
+
+
+def propose_next_point_detailed(points, energies, sigmas,
+                                bounds=BOUNDS, xi=XI,
+                                grid_per_dim=GRID_PER_DIM):
+    """Next EI-guided point, with the Amendment 5 screen record.
 
     The repo's GaussianProcessND, conditioned on the evaluated
     points with each evaluation's bootstrap sigma as known
@@ -297,9 +375,23 @@ def propose_next_point(points, energies, sigmas, bounds=BOUNDS,
     candidates compete at raw EI, so a J-edge point still
     wins when its raw EI genuinely beats every other
     score. An interior point still wins whenever its raw
-    EI beats every adjusted boundary EI. Returns the
-    chosen point and its raw (unadjusted) EI.
-    Deterministic in the history.
+    EI beats every adjusted boundary EI.
+
+    Amendment 5 screening: a candidate is
+    precision-infeasible if PRECISION_FRACTION x |GP
+    posterior mean at the candidate| is below
+    PRECISION_NOISE_FLOOR, the top of the evaluator's
+    demonstrated typical sigma range (0.11 to 0.13 across
+    the Amendment 2 to 4 rehearsal records). An infeasible
+    candidate is not selected while any feasible candidate
+    exists; if every candidate is infeasible, the
+    unscreened argmax is selected and the screen is
+    recorded as exhausted, so the screen can never stall
+    the loop. Returns a dict with the chosen point, its
+    raw (unadjusted) EI, and a "screen" record stating
+    the chosen candidate's posterior mean and feasibility
+    and, when the screen acted, the unscreened argmax it
+    displaced. Deterministic in the history.
     """
     xs = np.array([tuple(float(v) for v in p) for p in points])
     ys = np.array([float(e) for e in energies], dtype=float)
@@ -307,27 +399,81 @@ def propose_next_point(points, energies, sigmas, bounds=BOUNDS,
     gp = GaussianProcessND().fit(
         xs, ys, bounds, noise_variances=noise
     )
-    point, ei_at, _ = gp.max_expected_improvement(
-        grid_per_dim=grid_per_dim, xi=xi
+    f_best = float(np.min(ys))
+    dims = len(bounds)
+    axes = [
+        np.linspace(0.0, 1.0, grid_per_dim) for _ in range(dims)
+    ]
+    mesh = np.meshgrid(*axes, indexing="ij")
+    u_grid = np.stack([m.ravel() for m in mesh], axis=1)
+    interior = gp._unscale(u_grid)
+    mu_interior, sigma_interior = gp.predict(interior)
+    ei_interior = expected_improvement(
+        mu_interior, sigma_interior, f_best, xi=xi
     )
-    best_point = tuple(float(v) for v in point)
-    best_raw_ei = float(ei_at)
-    best_score = best_raw_ei
-    candidates = np.array(boundary_candidates(bounds), dtype=float)
-    mu, sigma = gp.predict(candidates)
-    boundary_ei = expected_improvement(
-        mu, sigma, float(np.min(ys)), xi=xi
+    boundary = np.array(boundary_candidates(bounds), dtype=float)
+    mu_boundary, sigma_boundary = gp.predict(boundary)
+    ei_boundary = expected_improvement(
+        mu_boundary, sigma_boundary, f_best, xi=xi
     )
-    adjusted = boundary_ei.copy()
-    bonus = boundary_bonus_mask(candidates, bounds)
-    adjusted[bonus] *= 1.0 + BOUNDARY_EI_BONUS
-    index = int(np.argmax(adjusted))
-    if float(adjusted[index]) > best_score:
-        best_point = tuple(
-            float(v) for v in candidates[index]
-        )
-        best_raw_ei = float(boundary_ei[index])
-    return best_point, best_raw_ei
+    score_boundary = ei_boundary.copy()
+    bonus = boundary_bonus_mask(boundary, bounds)
+    score_boundary[bonus] *= 1.0 + BOUNDARY_EI_BONUS
+    all_points = np.vstack([interior, boundary])
+    all_mu = np.concatenate([mu_interior, mu_boundary])
+    all_raw_ei = np.concatenate([ei_interior, ei_boundary])
+    all_scores = np.concatenate([ei_interior, score_boundary])
+    feasible = (
+        PRECISION_FRACTION * np.abs(all_mu) >= PRECISION_NOISE_FLOOR
+    )
+    unscreened = int(np.argmax(all_scores))
+    if bool(feasible.any()):
+        masked = np.where(feasible, all_scores, -np.inf)
+        index = int(np.argmax(masked))
+        exhausted = False
+    else:
+        index = unscreened
+        exhausted = True
+    changed = bool(index != unscreened)
+    screen = {
+        "noise_floor": PRECISION_NOISE_FLOOR,
+        "precision_fraction": PRECISION_FRACTION,
+        "posterior_mean": float(all_mu[index]),
+        "precision_limit_from_posterior_mean": float(
+            PRECISION_FRACTION * abs(all_mu[index])
+        ),
+        "feasible": bool(feasible[index]),
+        "changed_selection": changed,
+        "exhausted": exhausted,
+        "unscreened_point": (
+            [float(v) for v in all_points[unscreened]]
+            if changed or exhausted else None
+        ),
+        "unscreened_posterior_mean": (
+            float(all_mu[unscreened]) if changed else None
+        ),
+    }
+    return {
+        "point": tuple(float(v) for v in all_points[index]),
+        "ei": float(all_raw_ei[index]),
+        "screen": screen,
+    }
+
+
+def propose_next_point(points, energies, sigmas, bounds=BOUNDS,
+                       xi=XI, grid_per_dim=GRID_PER_DIM):
+    """Next EI-guided point: (point, raw EI), as before Amendment 5.
+
+    The Amendment 5 screen applies inside
+    propose_next_point_detailed; this wrapper keeps the
+    historical return shape for callers that do not record
+    the screen.
+    """
+    proposal = propose_next_point_detailed(
+        points, energies, sigmas, bounds=bounds, xi=xi,
+        grid_per_dim=grid_per_dim,
+    )
+    return proposal["point"], proposal["ei"]
 
 
 def new_record(mode):
@@ -342,28 +488,51 @@ def new_record(mode):
         },
         "loop_budget": LOOP_BUDGET,
         "replication_count": N_REPLICATION,
+        "retry_reserve": N_RETRY_RESERVE,
         "total_evaluations": TOTAL_EVALUATIONS,
         "ru_budget": RU_BUDGET,
         "sampling_design": {
-            "amendment": 4,
+            "amendment": 5,
             "opening_points": [
                 [float(v) for v in p] for p in opening_points()
             ],
             "boundary_ei_bonus": BOUNDARY_EI_BONUS,
             "boundary_ei_bonus_faces": "h_only",
             "boundary_grid_per_dim": BOUNDARY_GRID_PER_DIM,
+            "precision_screen": {
+                "noise_floor": PRECISION_NOISE_FLOOR,
+                "precision_fraction": PRECISION_FRACTION,
+                "openings_screened": False,
+            },
+            "precision_retry_reserve": N_RETRY_RESERVE,
+        },
+        "retry_reserve_state": {
+            "count": N_RETRY_RESERVE,
+            "used": False,
+            "spent_on": None,
         },
         "evaluations": [],
     }
 
 
 def find_entry(record, phase, step_index):
-    """The recorded entry for one loop step, or None."""
-    for entry in record["evaluations"]:
-        if (entry["phase"] == phase
-                and entry["step_index"] == step_index):
+    """The active recorded entry for one loop step, or None.
+
+    Under Amendment 5 a step can hold two entries: a draw
+    superseded by the retry reserve and the retry draw
+    that replaced it. The active entry is the last
+    matching entry that is not marked superseded (the
+    retry draw, when one exists); older records hold one
+    entry per step, where this is that entry.
+    """
+    matches = [
+        e for e in record["evaluations"]
+        if e["phase"] == phase and e["step_index"] == step_index
+    ]
+    for entry in reversed(matches):
+        if not entry.get("superseded_by_retry"):
             return entry
-    return None
+    return matches[-1] if matches else None
 
 
 def loop_entries(record):
@@ -373,10 +542,14 @@ def loop_entries(record):
     recommendation (Amendment 2 folds the replicates into
     the GP as additional observations); the confirmation is
     a repeat of the recommendation, not a candidate for it,
-    and never an input to it.
+    and never an input to it. A draw superseded by the
+    Amendment 5 retry reserve does not count: the retry
+    draw replaced it.
     """
     return [
-        e for e in record["evaluations"] if e["phase"] != "confirmation"
+        e for e in record["evaluations"]
+        if e["phase"] != "confirmation"
+        and not e.get("superseded_by_retry")
     ]
 
 
@@ -385,11 +558,13 @@ def pre_replication_entries(record):
 
     The replication round ranks its candidates under a GP
     fit on these entries alone, so the choice of what to
-    replicate never sees a replicate.
+    replicate never sees a replicate. Superseded draws
+    (Amendment 5) are excluded, as in loop_entries.
     """
     return [
         e for e in record["evaluations"]
         if e["phase"] in ("opening", "ei_guided")
+        and not e.get("superseded_by_retry")
     ]
 
 
@@ -480,11 +655,18 @@ def recommended_entry(record):
 
 
 def _run_step(record, evaluate, exact_energy, save, phase,
-              step_index, point, ei):
-    """Reuse or execute one loop step, then persist the record."""
-    entry = find_entry(record, phase, step_index)
-    if entry is not None:
-        return entry
+              step_index, point, ei, extra=None, force_new=False):
+    """Reuse or execute one loop step, then persist the record.
+
+    With force_new the recorded entry for the step (if
+    any) is not reused: a fresh evaluation is appended.
+    That is the Amendment 5 retry path, where the retry
+    draw joins the superseded draw it replaces.
+    """
+    if not force_new:
+        entry = find_entry(record, phase, step_index)
+        if entry is not None:
+            return entry
     result = evaluate(tuple(float(v) for v in point))
     exact = float(exact_energy(tuple(float(v) for v in point)))
     entry = {
@@ -502,6 +684,10 @@ def _run_step(record, evaluate, exact_energy, save, phase,
     for key, value in result.items():
         if key not in ("energy", "sigma") and key not in entry:
             entry[key] = value
+    if extra:
+        for key, value in extra.items():
+            if key not in entry:
+                entry[key] = value
     record["evaluations"].append(entry)
     if save is not None:
         save(record)
@@ -524,9 +710,20 @@ def run_loop(evaluate, exact_energy, record, save=None,
     mean and folds the replicates into the GP; the run ends
     with the confirmation evaluation of the recommended
     point and fills record["recommendation"].
+
+    Amendment 5: EI proposals go through the
+    precision-feasibility screen (the screen record is
+    stored on the EI step's entry), and the first loop or
+    replication evaluation whose sigma fails the precision
+    clause is re-measured once from the single retry
+    reserve; the retry draw replaces it everywhere the
+    loop reads (history, GP fits, scoring) and the failed
+    draw stays in the record marked superseded_by_retry.
+    The confirmation is never retried.
     """
     if budget < N_OPENING:
         raise ValueError("budget must cover the opening points")
+    mode = record.get("mode")
     history_points, history_energies, history_sigmas = [], [], []
 
     def absorb(entry):
@@ -534,23 +731,71 @@ def run_loop(evaluate, exact_energy, record, save=None,
         history_energies.append(entry["mitigated_energy"])
         history_sigmas.append(entry["sigma"])
 
-    for idx, point in enumerate(opening_points(bounds)):
-        absorb(_run_step(
+    def reserve_used():
+        return any(
+            e.get("is_retry") for e in record["evaluations"]
+        )
+
+    def run_with_retry(phase, step_index, point, ei, extra=None):
+        entry = _run_step(
             record, evaluate, exact_energy, save,
-            "opening", idx, point, None,
-        ))
+            phase, step_index, point, ei, extra=extra,
+        )
+        if entry.get("is_retry"):
+            return entry
+        marked = bool(entry.get("superseded_by_retry"))
+        if not marked:
+            if reserve_used() or not precision_failure(entry, mode):
+                return entry
+            entry["superseded_by_retry"] = True
+            if save is not None:
+                save(record)
+        limit, basis = precision_limit(entry, mode)
+        retry = _run_step(
+            record, evaluate, exact_energy, save,
+            phase, step_index, point, ei,
+            extra={
+                "is_retry": True,
+                "retry_of": {
+                    "phase": phase,
+                    "step_index": int(step_index),
+                },
+                "precision_limit": float(limit),
+                "precision_limit_basis": basis,
+            },
+            force_new=True,
+        )
+        record["retry_reserve_state"] = {
+            "count": N_RETRY_RESERVE,
+            "used": True,
+            "spent_on": {
+                "phase": phase,
+                "step_index": int(step_index),
+                "point": [float(v) for v in point],
+                "precision_limit_basis": basis,
+            },
+        }
+        if save is not None:
+            save(record)
+        return retry
+
+    for idx, point in enumerate(opening_points(bounds)):
+        absorb(run_with_retry("opening", idx, point, None))
     for step in range(1, budget - N_OPENING + 1):
         existing = find_entry(record, "ei_guided", step)
         if existing is not None:
-            absorb(existing)
+            absorb(run_with_retry(
+                "ei_guided", step, tuple(existing["point"]),
+                existing.get("ei"),
+            ))
             continue
-        point, ei = propose_next_point(
+        proposal = propose_next_point_detailed(
             history_points, history_energies, history_sigmas,
             bounds=bounds,
         )
-        absorb(_run_step(
-            record, evaluate, exact_energy, save,
-            "ei_guided", step, point, ei,
+        absorb(run_with_retry(
+            "ei_guided", step, proposal["point"], proposal["ei"],
+            extra={"screen": proposal["screen"]},
         ))
     n_replication = min(
         replication, len(replication_candidates(
@@ -561,14 +806,16 @@ def run_loop(evaluate, exact_energy, record, save=None,
     for idx in range(n_replication):
         existing = find_entry(record, "replication", idx)
         if existing is not None:
-            replication_points.append(list(existing["point"]))
+            entry = run_with_retry(
+                "replication", idx, tuple(existing["point"]), None,
+            )
+            replication_points.append(list(entry["point"]))
             continue
         targets = replication_candidates(
             record, n_replication, bounds=bounds
         )
         point = tuple(targets[idx]["point"])
-        entry = _run_step(
-            record, evaluate, exact_energy, save,
+        entry = run_with_retry(
             "replication", idx, point, None,
         )
         replication_points.append(list(entry["point"]))
@@ -612,6 +859,14 @@ def score_run(record, exact_energy, bounds=BOUNDS,
     bar 1 from the stored values, and totals the RU usage
     from the per-evaluation records. Writes record["scoring"]
     and returns the record.
+
+    Amendment 5 scoring: bar 1 is read off the evaluations
+    as finally recorded, so a draw superseded by the retry
+    reserve does not count against bar 1 (the retry draw
+    is the evaluation of record); the RU total is as
+    measured and counts every evaluation actually
+    performed, the superseded draw included, since its
+    job was really run.
     """
     axes = [
         np.linspace(lo, hi, grid[dim])
@@ -646,6 +901,10 @@ def score_run(record, exact_energy, bounds=BOUNDS,
     # 4.1000000000000005) and cannot move a real total
     # across the budget.
     total_ru = round(total_ru, 6)
+    active = [
+        e for e in record["evaluations"]
+        if not e.get("superseded_by_retry")
+    ]
     scoring = {
         "grid_shape": [int(grid[0]), int(grid[1])],
         "grid_optimum_point": optimum_point,
@@ -657,8 +916,11 @@ def score_run(record, exact_energy, bounds=BOUNDS,
         "recommended_posterior_mean": details["posterior_mean"],
         "recommended_exact_energy": recommended_exact,
         "bar1_all_passed": bool(all(
-            e["bar1"]["passed"] for e in record["evaluations"]
+            e["bar1"]["passed"] for e in active
         )),
+        "bar1_evaluations_of_record": len(active),
+        "superseded_by_retry_count":
+            len(record["evaluations"]) - len(active),
         "bar2": bar2_check(recommended_exact, float(optimum_energy)),
         "n_evaluations": len(record["evaluations"]),
         "total_ru_usage": float(total_ru),

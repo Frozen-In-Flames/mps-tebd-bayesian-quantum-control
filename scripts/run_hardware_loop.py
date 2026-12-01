@@ -31,16 +31,28 @@ fail as measured): bar 1, every evaluation within
 max(3 sigma, 0.05 |E_exact|) of the exact energy at its own
 point with sigma <= 0.05 |E_exact|; bar 2, the recommended
 point's exact energy within 0.15 of the dense-grid exact
-optimum; budget (Amendment 2), 7 loop evaluations plus a
-2-point replication round plus 1 confirmation, 10
-evaluations and at most 4.1 RUs total. Sampling design
-(Amendment 3, bonus restricted by Amendment 4): the 7
-loop evaluations open with 3 fixed points, two of them on
-the h = 1.0 boundary, and the EI candidate set includes
-the faces of the bounds box with a selection bonus that
-applies only to the h faces (J-face candidates compete at
-raw EI); bars, budget, evaluator, and the replication
-round are unchanged.
+optimum; budget (Amendment 2, loop phase trimmed by
+Amendment 5), 6 loop evaluations plus a 2-point
+replication round plus 1 confirmation plus a 1-evaluation
+precision-retry reserve, at most 10 evaluations and at
+most 4.1 RUs total. Sampling design (Amendment 3, bonus
+restricted by Amendment 4, screening and retry added by
+Amendment 5): the 6 loop evaluations open with 3 fixed
+points, two of them on the h = 1.0 boundary, and the EI
+candidate set includes the faces of the bounds box with
+a selection bonus that applies only to the h faces
+(J-face candidates compete at raw EI); EI proposals are
+screened for precision feasibility (a candidate whose
+0.05 x |GP posterior mean| falls below the 0.13 noise
+floor is not selected while a feasible candidate
+exists), and the first loop or replication evaluation
+whose sigma exceeds its precision limit is re-measured
+once from the reserve, the failed draw staying in the
+record marked superseded_by_retry. In hardware mode the
+retry trigger checks sigma against 0.05 x |mitigated
+estimate| (no exact energy exists at decision time); in
+rehearsal it checks against 0.05 x |E_exact|. Bars,
+evaluator, and the replication round are unchanged.
 
 The record is written after every evaluation. A restarted
 run resumes from the record: recorded steps are reused and
@@ -352,6 +364,11 @@ def main():
 
     print(f"\nloop record: {out_path}")
     for e in record["evaluations"]:
+        marker = (
+            " [superseded by retry]"
+            if e.get("superseded_by_retry")
+            else " [retry]" if e.get("is_retry") else ""
+        )
         print(
             f"  {e['phase']:12s} point "
             f"({e['point'][0]:.4f}, {e['point'][1]:.4f}) "
@@ -359,6 +376,7 @@ def main():
             f"+/- {e['sigma']:.4f} "
             f"exact {e['exact_energy']:.4f} "
             f"bar1 {'PASS' if e['bar1']['passed'] else 'FAIL'}"
+            f"{marker}"
         )
     scoring = record["scoring"]
     print(
