@@ -1,0 +1,227 @@
+{
+  "config": {
+    "backend": "least_busy",
+    "dt": 0.05,
+    "h_field": 1.0,
+    "j0": 1.0,
+    "j_multiplier": 1.9,
+    "n": 5,
+    "shots": 1024,
+    "target_h_field": 1.0,
+    "target_j_multiplier": 1.0,
+    "total_time": 1.0
+  },
+  "noise_model": {
+    "two_qubit_depolarizing": 0.008,
+    "readout_error": 0.01,
+    "matched_to": "v2.0.1 hardware run dc71jkds2omc738iqfl0"
+  },
+  "bar_rule": "|E_mit - E_exact| <= max(3 sigma, 0.05 |E_exact|) and sigma <= 0.05 |E_exact|",
+  "variants": [
+    "exponential_135",
+    "exponential_123",
+    "quadratic_12345",
+    "richardson_135"
+  ],
+  "selection_seed": 20261130,
+  "gate_seed": 20261201,
+  "candidates_deepest_first": [
+    {
+      "total_time": 1.0,
+      "dt": 0.05,
+      "exact_energy_native": -5.422844284437753,
+      "exact_energy_unitary_circuit": -5.421700577079435,
+      "exact_energy_ed": -5.421163222966706,
+      "native_vs_unitary_abs": 0.0011437073583175916,
+      "native_vs_ed_abs": 0.0016810614710465188,
+      "transpiled_scale1": {
+        "two_qubit_gates": 164,
+        "depth": 325
+      },
+      "shots_per_circuit": 32768,
+      "selection": {
+        "exponential_135": {
+          "mitigated_energy": -5.198551601532349,
+          "abs_error": 0.2242926829054035,
+          "fallbacks": 0
+        },
+        "exponential_123": {
+          "mitigated_energy": -5.320072246941711,
+          "abs_error": 0.10277203749604169,
+          "fallbacks": 0
+        },
+        "quadratic_12345": {
+          "mitigated_energy": -5.547226556837938,
+          "abs_error": 0.12438227240018485,
+          "fallbacks": 0
+        },
+        "richardson_135": {
+          "mitigated_energy": -4.148136185445515,
+          "abs_error": 1.274708098992238,
+          "fallbacks": 0
+        }
+      },
+      "chosen_variant": "exponential_123",
+      "raw_energy_selection": -2.51446533203125,
+      "gate": {
+        "mitigated_energy": -5.3177105233058555,
+        "raw_energy": -2.49072265625,
+        "mitigated_sigma_bootstrap": 0.1320423725950278,
+        "mean_decay_per_unit": 0.7313015817642944,
+        "fallbacks": 0,
+        "bar": 0.39612711778508336,
+        "abs_error_mitigated": 0.10513376113189743,
+        "precision_ok": true,
+        "passed": true,
+        "calibration": {
+          "zz": [
+            0.9473876953125,
+            0.9453125,
+            0.9451904296875,
+            0.9505615234375
+          ],
+          "x": [
+            0.9803466796875,
+            0.98016357421875,
+            0.9810791015625,
+            0.97821044921875,
+            0.9794921875
+          ]
+        }
+      }
+    },
+    {
+      "total_time": 1.0,
+      "dt": 0.1,
+      "exact_energy_native": -5.426675659535374,
+      "exact_energy_unitary_circuit": -5.423250570793128,
+      "exact_energy_ed": -5.421163222966706,
+      "native_vs_unitary_abs": 0.0034250887422464515,
+      "native_vs_ed_abs": 0.0055124365686678445,
+      "transpiled_scale1": {
+        "two_qubit_gates": 84,
+        "depth": 175
+      },
+      "shots_per_circuit": 32768,
+      "selection": {
+        "exponential_135": {
+          "mitigated_energy": -5.361035795852553,
+          "abs_error": 0.06563986368282126,
+          "fallbacks": 0
+        },
+        "exponential_123": {
+          "mitigated_energy": -5.469508381291905,
+          "abs_error": 0.042832721756530745,
+          "fallbacks": 0
+        },
+        "quadratic_12345": {
+          "mitigated_energy": -5.494330626046451,
+          "abs_error": 0.06765496651107661,
+          "fallbacks": 0
+        },
+        "richardson_135": {
+          "mitigated_energy": -5.134380161708773,
+          "abs_error": 0.29229549782660147,
+          "fallbacks": 0
+        }
+      },
+      "chosen_variant": "exponential_123",
+      "raw_energy_selection": -3.607177734375,
+      "gate": {
+        "mitigated_energy": -5.362163923341247,
+        "raw_energy": -3.55938720703125,
+        "mitigated_sigma_bootstrap": 0.05392871468128797,
+        "mean_decay_per_unit": 0.37872089999741165,
+        "fallbacks": 0,
+        "bar": 0.27133378297676874,
+        "abs_error_mitigated": 0.06451173619412742,
+        "precision_ok": true,
+        "passed": true,
+        "calibration": {
+          "zz": [
+            0.9473876953125,
+            0.9453125,
+            0.9451904296875,
+            0.9505615234375
+          ],
+          "x": [
+            0.9803466796875,
+            0.98016357421875,
+            0.9810791015625,
+            0.97821044921875,
+            0.9794921875
+          ]
+        }
+      }
+    },
+    {
+      "total_time": 0.6,
+      "dt": 0.1,
+      "exact_energy_native": -5.021652589013996,
+      "exact_energy_unitary_circuit": -5.020726357638648,
+      "exact_energy_ed": -5.016165590709322,
+      "native_vs_unitary_abs": 0.0009262313753479745,
+      "native_vs_ed_abs": 0.005486998304673918,
+      "transpiled_scale1": {
+        "two_qubit_gates": 52,
+        "depth": 115
+      },
+      "shots_per_circuit": 32768,
+      "selection": {
+        "exponential_135": {
+          "mitigated_energy": -5.02682198937965,
+          "abs_error": 0.005169400365653942,
+          "fallbacks": 0
+        },
+        "exponential_123": {
+          "mitigated_energy": -5.02869849501806,
+          "abs_error": 0.007045906004063518,
+          "fallbacks": 0
+        },
+        "quadratic_12345": {
+          "mitigated_energy": -5.047697609713172,
+          "abs_error": 0.02604502069917558,
+          "fallbacks": 0
+        },
+        "richardson_135": {
+          "mitigated_energy": -4.941298885643853,
+          "abs_error": 0.08035370337014314,
+          "fallbacks": 0
+        }
+      },
+      "chosen_variant": "exponential_135",
+      "raw_energy_selection": -3.85821533203125,
+      "gate": {
+        "mitigated_energy": -4.997793283389853,
+        "raw_energy": -3.830810546875,
+        "mitigated_sigma_bootstrap": 0.0377000779900549,
+        "mean_decay_per_unit": 0.22493766570594495,
+        "fallbacks": 0,
+        "bar": 0.2510826294506998,
+        "abs_error_mitigated": 0.023859305624143623,
+        "precision_ok": true,
+        "passed": true,
+        "calibration": {
+          "zz": [
+            0.9473876953125,
+            0.9453125,
+            0.9451904296875,
+            0.9505615234375
+          ],
+          "x": [
+            0.9803466796875,
+            0.98016357421875,
+            0.9810791015625,
+            0.97821044921875,
+            0.9794921875
+          ]
+        }
+      }
+    }
+  ],
+  "chosen_protocol": {
+    "total_time": 1.0,
+    "dt": 0.05,
+    "variant": "exponential_123"
+  }
+}

@@ -30,10 +30,13 @@ What the backend does:
   read from the IBM_QUANTUM_TOKEN environment variable. The
   token is never stored in the repo, a config file, or a log.
 
-No hardware job has been submitted from this build. The hardware
-path is submission-ready: it runs when an IBM Quantum token is
-provided. See configs/hardware_job.json and
-scripts/run_hardware_job.py.
+The hardware path first ran on Nov 30, 2026 (job
+dc71jkds2omc738iqfl0 on ibm_marrakesh, recorded in
+results/hardware_run.json and released in v2.0.1). It runs
+when an IBM Quantum token is provided. See
+configs/hardware_job.json, scripts/run_hardware_job.py, and
+scripts/run_convergence_campaign.py for the v2.1 mitigated
+campaign.
 """
 
 import os
@@ -198,6 +201,105 @@ def build_measurement_circuits(j_multiplier, j0=1.0, h_field=1.0, n=5,
     return circ_z, circ_x
 
 
+def build_evolution_circuit_native(j_multiplier, j0=1.0, h_field=1.0,
+                                   n=8, total_time=1.0, dt=0.05):
+    """GHZ preparation plus TFIM evolution built from native gates.
+
+    The same evolution as build_evolution_circuit, with each
+    Trotter step a second-order Strang split over the two
+    non-commuting groups of H = -J sum ZZ - h sum X: an RX half
+    layer, an RZZ full layer, an RX half layer. The RZZ layer
+    applies exp(i J dt ZZ) per bond as RZZ(-2 J dt); each RX
+    layer applies the half-duration field exp(i h dt/2 X) per
+    site as RX(-h dt).
+
+    The shipped bond-unitary circuit exponentiates each bond's
+    ZZ and field terms together; those terms do not commute, so
+    the two circuits are different Trotterizations of the same
+    evolution, not the same circuit, and their exact energies
+    differ at Trotter level. The native form exists because it
+    transpiles shallower and because its two-qubit gates can be
+    folded for zero-noise extrapolation, which opaque unitaries
+    cannot.
+    """
+    qiskit = _require("qiskit", "qiskit")
+
+    j_coupling = j_multiplier * j0
+    circ = qiskit.QuantumCircuit(n)
+    # GHZ preparation as a CNOT chain across neighboring
+    # qubits. The chain produces the identical GHZ state as
+    # the star of CNOTs from site 0's qubit used in
+    # build_evolution_circuit, but every two-qubit gate acts
+    # on physically adjacent qubits, so transpilation to a
+    # line or heavy-hex coupling map needs no SWAP routing
+    # and gate folding amplifies the physical gate count
+    # uniformly at every scale factor.
+    first = _qubit(0, n)
+    circ.h(first)
+    for site in range(1, n):
+        circ.cx(_qubit(site - 1, n), _qubit(site, n))
+    steps = int(round(total_time / dt))
+    if steps < 1:
+        raise ValueError("total_time must be at least dt")
+    for _ in range(steps):
+        for site in range(n):
+            circ.rx(-h_field * dt, _qubit(site, n))
+        for site in range(n - 1):
+            circ.rzz(-2.0 * j_coupling * dt, _qubit(site, n),
+                     _qubit(site + 1, n))
+        for site in range(n):
+            circ.rx(-h_field * dt, _qubit(site, n))
+    return circ
+
+
+def build_measurement_circuits_native(j_multiplier, j0=1.0, h_field=1.0,
+                                      n=5, total_time=1.0, dt=0.05):
+    """The two hardware measurement circuits, native-gate form.
+
+    Same bases, bit conventions, and estimator as
+    build_measurement_circuits; the evolution is
+    build_evolution_circuit_native.
+    """
+    qiskit = _require("qiskit", "qiskit")
+    base = build_evolution_circuit_native(
+        j_multiplier, j0=j0, h_field=h_field, n=n,
+        total_time=total_time, dt=dt,
+    )
+    circ_z = base.copy()
+    circ_z.measure_all()
+    circ_x = base.copy()
+    circ_x.h(range(n))
+    circ_x.measure_all()
+    return circ_z, circ_x
+
+
+def _expectation_per_group(counts, groups, n):
+    """Mean (-1)^bits eigenvalue product per group of sites."""
+    total = sum(counts.values())
+    acc = [0.0] * len(groups)
+    for bitstring, count in counts.items():
+        bits = [int(ch) for ch in bitstring.strip()]
+        if len(bits) != n:
+            raise ValueError("counts bitstring length does not match n")
+        for gi, group in enumerate(groups):
+            prod = 1.0
+            for site in group:
+                prod *= -1.0 if bits[site] else 1.0
+            acc[gi] += count * prod
+    return [a / total for a in acc]
+
+
+def expectation_terms_from_counts(counts_z, counts_x, n):
+    """Per-term expectations: one <ZZ> per bond, one <X> per site."""
+    bonds = [(i, i + 1) for i in range(n - 1)]
+    return {
+        "zz": _expectation_per_group(counts_z, bonds, n),
+        "x": _expectation_per_group(
+            counts_x, [(i,) for i in range(n)], n
+        ),
+    }
+
+
 def estimate_energy_from_counts(counts_z, counts_x, n, j_coupling,
                                 h_field):
     """Target-Hamiltonian energy from Z-basis and X-basis counts.
@@ -205,24 +307,10 @@ def estimate_energy_from_counts(counts_z, counts_x, n, j_coupling,
     E = -J sum_bonds <Z_i Z_{i+1}> - h sum_sites <X_i>, with each
     outcome bit contributing an eigenvalue of (-1)^bit.
     """
-    def mean_eigenvalue_products(counts, groups):
-        total = sum(counts.values())
-        acc = 0.0
-        for bitstring, count in counts.items():
-            bits = [int(ch) for ch in bitstring.strip()]
-            if len(bits) != n:
-                raise ValueError("counts bitstring length does not match n")
-            for group in groups:
-                prod = 1.0
-                for site in group:
-                    prod *= -1.0 if bits[site] else 1.0
-                acc += count * prod
-        return acc / total
-
-    bonds = [(i, i + 1) for i in range(n - 1)]
-    zz = mean_eigenvalue_products(counts_z, bonds)
-    x_sum = mean_eigenvalue_products(counts_x, [(i,) for i in range(n)])
-    return float(-j_coupling * zz - h_field * x_sum)
+    terms = expectation_terms_from_counts(counts_z, counts_x, n)
+    return float(
+        -j_coupling * sum(terms["zz"]) - h_field * sum(terms["x"])
+    )
 
 
 def counts_from_pub_result(pub_result):
