@@ -1,5 +1,9 @@
 # MPS/TEBD Bayesian Quantum Control
 
+![The five-qubit chain above the energy landscape: the Bayesian search descends the valley and two hardware campaigns bracket the optimum](docs/images/aql-v22-visualization.webp)
+
+*The v2.2 result in one picture: the five-qubit chain, the energy landscape it searches, and the two flags of the two hardware campaigns, which recommended points on either side of the true optimum.*
+
 A classical simulation of a quantum system that runs its own
 experiments: an MPS/TEBD simulator of a 1D transverse-field Ising
 spin chain, closed in a Gaussian Process / Expected Improvement
