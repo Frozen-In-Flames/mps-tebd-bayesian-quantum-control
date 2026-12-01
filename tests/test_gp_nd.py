@@ -53,5 +53,57 @@ class TestGaussianProcessND(unittest.TestCase):
         self.assertTrue(np.all(self.gp.lengthscales > 0))
 
 
+class TestGaussianProcessNDKnownNoise(unittest.TestCase):
+    """fit(noise_variances=...): known per-point observation noise.
+
+    The hardware loop conditions the GP on estimates whose
+    bootstrap variances are measured, not fitted; these tests
+    pin that the known noise is carried onto the kernel
+    diagonal and that the default path is untouched.
+    """
+
+    def setUp(self):
+        rng = np.random.default_rng(0)
+        lo = np.array([b[0] for b in BOUNDS])
+        hi = np.array([b[1] for b in BOUNDS])
+        self.x = rng.uniform(lo, hi, size=(14, 2))
+        self.y = np.array([bowl(p) for p in self.x])
+
+    def test_known_noise_is_stored_and_raises_train_uncertainty(self):
+        variances = np.full(len(self.y), 0.25)
+        gp = GaussianProcessND().fit(
+            self.x, self.y, BOUNDS, noise_variances=variances
+        )
+        np.testing.assert_array_equal(gp.noise_variances, variances)
+        _, sigma_noisy = gp.predict(self.x)
+        gp_exact = GaussianProcessND().fit(self.x, self.y, BOUNDS)
+        _, sigma_exact = gp_exact.predict(self.x)
+        # With a quarter-unit of known noise on every point the
+        # predictive uncertainty at the training points must be
+        # materially larger than the fitted-noise GP's.
+        self.assertTrue(np.all(sigma_noisy > 0.1))
+        self.assertGreater(
+            float(np.mean(sigma_noisy)), float(np.mean(sigma_exact))
+        )
+
+    def test_default_fit_has_no_known_noise(self):
+        gp = GaussianProcessND().fit(self.x, self.y, BOUNDS)
+        self.assertIsNone(gp.noise_variances)
+
+    def test_mismatched_noise_length_is_rejected(self):
+        with self.assertRaises(ValueError):
+            GaussianProcessND().fit(
+                self.x, self.y, BOUNDS,
+                noise_variances=np.full(len(self.y) - 1, 0.1),
+            )
+
+    def test_negative_noise_is_rejected(self):
+        with self.assertRaises(ValueError):
+            GaussianProcessND().fit(
+                self.x, self.y, BOUNDS,
+                noise_variances=np.full(len(self.y), -0.1),
+            )
+
+
 if __name__ == "__main__":
     unittest.main()

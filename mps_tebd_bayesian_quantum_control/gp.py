@@ -165,6 +165,7 @@ class GaussianProcessND:
         self.lengthscales = None
         self.signal_variance = 1.0
         self.noise_variance = 1e-6
+        self.noise_variances = None
         self._chol = None
         self._alpha = None
         self.y_mean = 0.0
@@ -207,16 +208,37 @@ class GaussianProcessND:
             -0.5 * y @ alpha - 0.5 * logdet - 0.5 * n * math.log(2.0 * math.pi)
         )
 
-    def fit(self, x, y, bounds):
+    def fit(self, x, y, bounds, noise_variances=None):
         """Fit hyperparameters by marginal likelihood, then condition.
 
         x: (n_points, n_dims) array in parameter units.
         bounds: list of (lo, hi) per dimension.
+        noise_variances: optional per-point observation noise
+        variances, in y units squared, one per training point.
+        When given, the observation noise is treated as known
+        (for example measured bootstrap variances) and is not
+        fitted: the marginal-likelihood search covers only the
+        lengthscales and the signal variance, and the kernel
+        diagonal carries the per-point values. When omitted,
+        a single noise variance is fitted as before.
         """
         x = np.asarray(x, dtype=float)
         if x.ndim == 1:
             x = x.reshape(-1, 1)
         y = np.asarray(y, dtype=float).ravel()
+        fixed_noise = None
+        if noise_variances is not None:
+            fixed_noise = np.asarray(
+                noise_variances, dtype=float
+            ).ravel()
+            if fixed_noise.shape != y.shape:
+                raise ValueError(
+                    "noise_variances must match y in length"
+                )
+            if np.any(fixed_noise < 0):
+                raise ValueError(
+                    "noise_variances must be non-negative"
+                )
         self.bounds = [(float(lo), float(hi)) for lo, hi in bounds]
         self.x_train = x
         self.y_train = y
@@ -225,21 +247,30 @@ class GaussianProcessND:
         self.y_mean = float(np.mean(y))
         yc = y - self.y_mean
         y_scale = float(np.std(y)) if np.std(y) > 0 else 1.0
+        noise_options = (
+            (None,) if fixed_noise is not None
+            else (1e-6, 1e-4, 1e-2)
+        )
         best = (-np.inf, np.full(d, 0.4), 1.0, 1e-6)
         for ls in (0.15, 0.3, 0.6, 1.2):
             for sf in (0.25, 1.0, 4.0):
-                for sn in (1e-6, 1e-4, 1e-2):
+                for sn in noise_options:
+                    noise = (
+                        fixed_noise if sn is None
+                        else sn * y_scale ** 2
+                    )
                     lml = self._log_marginal_likelihood(
                         u, yc, np.full(d, ls), sf * y_scale ** 2,
-                        sn * y_scale ** 2,
+                        noise,
                     )
                     if lml > best[0]:
                         best = (lml, np.full(d, ls), sf * y_scale ** 2,
-                                sn * y_scale ** 2)
+                                noise)
         _, ls_vec, sf, sn = best
         ls_vec = ls_vec.copy()
         # Coordinate refinement: shared sf/sn moves plus one
-        # lengthscale move per dimension.
+        # lengthscale move per dimension. With known per-point
+        # noise the noise is not a refinement coordinate.
         for _ in range(3):
             improved = False
             moves = []
@@ -250,7 +281,8 @@ class GaussianProcessND:
                     moves.append((trial, sf, sn))
             for factor in (0.7, 1.0 / 0.7):
                 moves.append((ls_vec, sf * factor, sn))
-                moves.append((ls_vec, sf, sn * factor))
+                if fixed_noise is None:
+                    moves.append((ls_vec, sf, sn * factor))
             for trial_ls, trial_sf, trial_sn in moves:
                 lml = self._log_marginal_likelihood(
                     u, yc, trial_ls, trial_sf, trial_sn
@@ -263,7 +295,11 @@ class GaussianProcessND:
                 break
         self.lengthscales = ls_vec
         self.signal_variance = sf
-        self.noise_variance = sn
+        self.noise_variances = fixed_noise
+        self.noise_variance = (
+            float(np.mean(sn)) if fixed_noise is not None
+            else float(sn)
+        )
         n = len(u)
         k = self._kernel(u, u, ls_vec, sf)
         k[np.diag_indices(n)] += sn
